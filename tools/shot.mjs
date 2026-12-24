@@ -1,5 +1,5 @@
 import puppeteer from 'puppeteer-core'; // node shot.mjs <page> <outdir> name:x,y,z,yaw,pitch,hour[,rain] ...
 const [, , page, out, ...sh] = process.argv; const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--window-size=1440,810'], defaultViewport: { width: 1440, height: 810 } });
 const p = await b.newPage(); p.on('console', m => { const t = m.text(); if (!/GPU stall|GL Driver/.test(t)) console.log('>', t.slice(0, 1500)); }); p.on('pageerror', e => console.log('ERR', e.message.slice(0, 1200)));
-await p.goto('http://localhost:5181/' + page); await p.waitForFunction('window.ready', { timeout: 60000 }).catch(e => console.log(e.message));
+await p.goto('http://localhost:' + (process.env.PORT || 5181) + '/' + page); await p.waitForFunction('window.ready', { timeout: 60000 }).catch(e => console.log(e.message));
 for (const s of sh) { const [n, a] = s.split(':'); console.log(n, JSON.stringify(await p.evaluate(`shot(${a})`))); await p.screenshot({ path: `${out}/${n}.png` }); } await b.close();

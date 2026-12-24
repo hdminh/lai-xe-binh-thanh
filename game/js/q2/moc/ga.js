@@ -5,6 +5,7 @@ import { patch, U } from '../../materials.js';
 import { tintMat } from '../../props.js';
 import { scooter } from '../../models.js';
 import { nghi, lien } from './nghi.js';
+import { dangKyNgam } from './ga-ngam.js';
 
 export const RAY = 12.6, SAN = 13.7, SANH = 6.2, METRO_TU = 1345; // METRO_TU: tu x nay ve dong goi nay ve dam, tru, lan can (buildMetro cu nen dung o day)
 const DN = .2, LG = 66.5, NH = 12.5, KE = 1.58; // nen tret, nua chieu dai ga, nhip, mep ke cach tim ray
@@ -579,7 +580,7 @@ export const GA = TR.map(g => { const c = g.ke === 'giua' ? { di: [0, 3.4, 60, 1
 // GA[].tim = tim hai ray theo s cho dilai.js; W.q2.hetRay = cho dam can het, tau chi chay toi do
 export function dangKyGa(STA, W) {
   napRay({ W }); GA.forEach((g, i) => { const q = TR[i]; g.tim = q.ray; STA[g.id] = { f: g.f, L: g.L, W2: g.W2, ben: q.ke === 'giua' ? 1 : -1, veCua: (a, b) => q.veCua?.(a, b) }; });
-  W.q2.hetRay = napTuyen({ W }).at(DAM[0][0]).slice(0, 2);
+  W.q2.hetRay = napTuyen({ W }).at(DAM[0][0]).slice(0, 2); dangKyNgam(STA, W); // ba ga ngầm Bến Thành, Nhà hát, Ba Son
 }
 
 // ---- danh sach moc

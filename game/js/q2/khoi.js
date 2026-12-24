@@ -13,6 +13,7 @@ import { MB, rgb } from '../models.js';
 import { Rung } from './cay.js';
 import { MAU, anhDen } from './vat.js';
 import { napMoc } from './moc/index.js';
+import { MAI_CHE, HO_MANG, trongNhaChe } from './moc/tuyen-ngam.js';
 
 const K = 480, PX = 512, SO = 9, KHONG = () => { };
 const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
@@ -26,7 +27,9 @@ const TRONG = { co: false, kh: new Map(), cho: async () => { }, sanSang: () => t
 // mở thợ ngay sau khi tải bản đồ: worker tự đọc dữ liệu trong lúc luồng chính còn bận dựng lõi
 let THO = null;
 export function moTho({ low, poi, ten }) {
-  if (!W.q2) return; const n = low ? 1 : Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2)), names = ten.concat(poi), mo = { k: 'mo', low, snCu: W.q2.n.sn, nAll: CHUNG + names.length, poi, poi0: CHUNG + ten.length, khongTru: W.khongTru, khongTuong: W.khongTuong };
+  if (!W.q2) return; for (const b of W.bld) if (b.type < 7 && b.h < 12 && Math.hypot(b.p[0][0] - MAI_CHE[0], b.p[0][1] - MAI_CHE[1]) < 70 && b.p.length > 12) b.tat = 1; // mái che máng metro Ba Son: moc/ga-ngam.js dựng; mặt nền vẫn tính là nhà nên không mọc cây giữa ray
+  { const T = HO_MANG.map(q => [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2]); W.trees = W.trees.filter(t => { const x = t[0] / 100, z = t[1] / 100; return x < -620 || x > -430 || z < 1760 || z > 1960 || !T.some(p => Math.hypot(p[0] - x, p[1] - z) < 11); }); } // cây nằm trên nóc hầm, trong máng
+  const n = low ? 1 : Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2)), names = ten.concat(poi), mo = { k: 'mo', low, snCu: W.q2.n.sn, nAll: CHUNG + names.length, poi, poi0: CHUNG + ten.length, khongTru: W.khongTru, khongTuong: W.khongTuong };
   const den = import('./moc/cau.js').then(m => m.KHONG_DEN || [], () => []); // [regex tên đường, x, z, r]: cầu có mốc tự dựng cột đèn
   THO = { names, den, tho: Promise.all(Array.from({ length: n }, () => new Promise((ok, loi) => { const w = new Worker(new URL('./tho.js', import.meta.url), { type: 'module' }), T = { w, viec: null, nhan: null }; w.onmessage = e => { if (T.nhan) T.nhan(e.data); else if (e.data.k === 'mo') ok(T); else if (e.data.k === 'loi') loi(Error(e.data.loi)); }; w.onerror = e => { const m = 'thợ dựng khối: ' + (e.message || 'không chạy được'); if (T.nhan && T.viec) T.nhan({ k: 'loi', i: T.viec.i, j: T.viec.j, loi: m }); else loi(Error(m)); }; den.then(d => w.postMessage({ ...mo, khongDen: d })); }))) }; THO.tho.catch(() => { });
 }
@@ -53,7 +56,7 @@ export class Khoi {
     Object.assign(this, { co: true, scene, renderer, q, low, props, sky }); this.R = low ? 380 : q.scat < 1 ? 520 : 620; this.RG = this.R + 160;
     this.kh = new Map(); this.hang = []; this.tho = []; this.viec = null; this.dangCho = []; this.gn = []; this.gg = []; this.diem = []; // diem: chỗ ghim
     this.x = this.z = 1e9; this.vx = this.vz = 0; this.t = 0; this.td = 0; this.o = new Map(); this.dl = { khoi: 0, go: 0, loi: 0, ms: [], nhan: [], dai: 0 };
-    this.viecMoc = null; this.hangDen = new Set(); this.bongMoi = []; this.tb = 0; this.sNap = new THREE.Scene(); this.cNap = new THREE.Camera(); this.mNap = new THREE.MeshBasicMaterial({ toneMapped: false }); this.rtNap = new THREE.WebGLRenderTarget(4, 4);
+    this.viecMoc = null; this.hangDen = new Set(); this.luotDen = 0; this.bongMoi = []; this.tb = 0; this.sNap = new THREE.Scene(); this.cNap = new THREE.Camera(); this.mNap = new THREE.MeshBasicMaterial({ toneMapped: false }); this.rtNap = new THREE.WebGLRenderTarget(4, 4);
     const pm = props.pm, rm = blds.rmat; this.mat = { g: groundMaterial(gT, true), n: wmat, w: blds.fmat, d: dmat, s: null, r: rm, day: buildWires.mat, bong: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }) }; // bong: tấm đổ bóng của mặt cầu, không thấy được
     this.scat = {}; for (const s of props.scat) if (s.ten) this.scat[s.ten] = s; this.themDen(pm);
     this.rung = new Rung(scene, { bong: !low }); this.nSit = props.sit.length;
@@ -71,7 +74,7 @@ export class Khoi {
     this.bien = new Map(); this.oBien = Array.from({ length: BC * BR - CHUNG }, (_, i) => BC * BR - 1 - i); this.anhBien = new THREE.DataTexture(null, 1, 1); const c = document.createElement('canvas'); c.width = 512; c.height = 128; this.giay = c.getContext('2d', { willReadFrequently: true });
     { const g = signAtlas(this.q.sign, [], CHUNG / SGC), s = g.image.width / SGC; for (let i = 0; i < CHUNG; i++) this.veBien(i, i === CHUNG - 1, q => q.drawImage(g.image, i % SGC * s, Math.floor(i / SGC) * s / 4, s, s / 4, 0, 0, 512, 128)); g.image.width = 1; }
     this.tho = await THO.tho; for (const T of this.tho) T.nhan = d => this.nhan(T, d);
-    this.moc = (await napMoc()).map(m => ({ ...m, on: null, xo: null })); const N = this.KM = { THREE, GB, obox, fillPoly, lin, hash, W, U, elevAt, surf, mat: { dmat: this.mat.d, fmat: this.mat.w, gmat: this.mat.g, wmat: this.mat.n, rmat: this.mat.r, smat: this.mat.s, kinh: this.mat.d } };
+    this.moc = (await napMoc()).map(m => ({ ...m, on: null, xo: null })); const N = this.KM = { low: this.low, THREE, GB, obox, fillPoly, lin, hash, W, U, elevAt, surf, mat: { dmat: this.mat.d, fmat: this.mat.w, gmat: this.mat.g, wmat: this.mat.n, rmat: this.mat.r, smat: this.mat.s, kinh: this.mat.d } };
     for (const m of this.moc) { try { m.xo = m.xa ? [].concat(m.xa(N) || []).filter(Boolean) : []; for (const v of m.xo) this.scene.add(v); } catch (e) { console.error('mốc ' + m.id, e); m.xo = []; } }
     this.boDenLoi(await THO.den);
     if (truNgoai.length) themTuong('metro', truNgoai.flatMap(p => [p[0], p[1], p[0], p[1], -1, 6, p[2], 0]), 0, truNgoai.length); // trụ metro lõi vẽ trên đất quận 2: main.js chỉ giữ va chạm của lõi
@@ -81,10 +84,10 @@ export class Khoi {
   *bienKhoi(b, L) {
     const can = new Map(), moi = []; b.bien = []; for (const s of L) if (s) { const u = s.x.uv[0]; for (let q = 0; q < u.length; q += 8) { const id = Math.floor((1 - (u[q + 1] + u[q + 5]) / 2) * SGR) * SGC + Math.floor((u[q] + u[q + 4]) / 2 * SGC); (can.get(id) || can.set(id, []).get(id)).push(u, q); } }
     for (const [id, V] of can) {
-      let o = id; if (id >= CHUNG) { let r = this.bien.get(id); if (!r) { o = this.oBien.pop(); if (o === undefined) for (const [k, c] of this.bien) if (!c.n) { o = c.o; this.bien.delete(k); break; } if (o !== undefined) { this.bien.set(id, r = { o, n: 0 }); moi.push([o, id]); } } if (r) { r.n++; b.bien.push(r); o = r.o; } else { o = Math.floor(hash(id, 5) * CHUNG); this.dl.hetBien = (this.dl.hetBien || 0) + 1; } } // hết ô: tạm dùng bảng chung
+      let o = id; if (id >= CHUNG) { let r = this.bien.get(id); if (!r) { o = this.oBien.pop(); if (o === undefined) for (const [k, c] of this.bien) if (!c.n) { o = c.o; this.bien.delete(k); break; } if (o !== undefined) this.bien.set(id, r = { o, n: 0 }); } if (r && !r.ve) moi.push([r.o, id, r]); /* khối bị gỡ giữa chừng thì tên chưa vẽ sẽ được vẽ lại */ if (r) { r.n++; b.bien.push(r); o = r.o; } else { o = Math.floor(hash(id, 5) * CHUNG); this.dl.hetBien = (this.dl.hetBien || 0) + 1; } } // hết ô: tạm dùng bảng chung
       const c = id % SGC, h = Math.floor(id / SGC); for (let i = 0; i < V.length; i += 2) for (let k = 0, u = V[i], q = V[i + 1]; k < 8; k += 2) { u[q + k] = (o % BC + u[q + k] * SGC - c) / BC; u[q + k + 1] = 1 - (Math.floor(o / BC) + (1 - u[q + k + 1]) * SGR - h) / BR; }
     }
-    for (let i = 0; i < moi.length; i++) { this.veBien(moi[i][0], i === moi.length - 1, g => this.veTen(g, moi[i][1])); yield 1.2e5; }
+    for (let i = 0; i < moi.length; i++) { this.veBien(moi[i][0], i === moi.length - 1, g => this.veTen(g, moi[i][1])); moi[i][2].ve = 1; yield 1.2e5; }
   }
   veBien(o, cuoi, ve) { // vẽ vào ô o rồi chép lên GPU; ảnh thu nhỏ chỉ tính lại một lần, sau ô cuối
     const g = this.giay, A = this.atlas.image.width, X = i => Math.round(i * A / BC), Y = i => Math.round(i * A / BR), c = o % BC, h = Math.floor(o / BC), w = X(c + 1) - X(c), l = Y(h + 1) - Y(h), m = this.anhBien.image; g.setTransform(w / 512, 0, 0, l / 128, 0, 0); ve(g);
@@ -182,7 +185,7 @@ export class Khoi {
     for (const t of d.o) { const w = them(t.w, this.mat.w, true, true); if (w) b.bong.push(w); yield nang(t.w); const c = { x: t.x, z: t.z, d: them(t.d, this.mat.d, true, true) }; yield nang(t.d); c.s = them(t.s, this.mat.s, false, true); c.r = them(t.r, this.mat.r, false, true); b.lod.push(c); yield nang(t.s) + nang(t.r); }
     b.day = d.day.map((o, n) => { const q = them(o, this.mat.day, false, false), c = q.geometry.boundingSphere.center; return [q, c.x + i * K, c.z + j * K, d.xaDay && !n ? (this.low ? 380 : 620) : (this.low ? 90 : 170) + 112]; }); yield -1;
     // 4. vật rải, cây, người ngồi, quầng đèn
-    for (const ten in d.vat) { const s = this.scat[ten]; if (!s) continue; const a = d.vat[ten], n = a.length / SO, L = new Array(n), cay = ten.startsWith('cay'); void cay; for (let q = 0, p = 0; q < n; q++, p += SO) { const m = a[p + 8]; L[q] = { x: a[p], z: a[p + 1], y: a[p + 2], a: a[p + 3], s: a[p + 4], sy: a[p + 5], lx: a[p + 6], lz: a[p + 7] }; if (m >= 0) L[q].c = MAUL[m] || MAUL[12]; } s.add(khoa, L); if (n > 100) yield 0; }
+    for (const ten in d.vat) { const s = this.scat[ten]; if (!s) continue; const a = d.vat[ten], n = a.length / SO, L = new Array(n), cay = ten.startsWith('cay'); void cay; for (let q = 0, p = 0; q < n; q++, p += SO) { const m = a[p + 8]; L[q] = { x: a[p], z: a[p + 1], y: a[p + 2], a: a[p + 3], s: a[p + 4], sy: a[p + 5], lx: a[p + 6], lz: a[p + 7] }; if (m >= 0) L[q].c = MAUL[m] || MAUL[12]; } s.add(khoa, b.i < -1 && b.j > 3 ? L.filter(t => !trongNhaChe(t.x, t.z)) : L); /* khối có lối ga ngầm: xe máy, ghế tự sinh không nằm trong lòng thang */ if (n > 100) yield 0; }
     if (d.cay.length) this.rung.kh.set(khoa, d.cay); const S = this.props.sit; for (let q = 0; q < d.ngoi.length; q += 4) S.push({ x: d.ngoi[q], y: d.ngoi[q + 1], z: d.ngoi[q + 2], a: d.ngoi[q + 3], kh: khoa });
     if (d.quang.length) { const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(d.quang, 3)); e.boundingSphere = new THREE.Sphere(new THREE.Vector3((i + .5) * K, 8, (j + .5) * K), 420); const p = new THREE.Points(e, this.props.glow); this.scene.add(p); b.vat.push(p); } yield -1;
     // 5. hiện: mọi lưới cùng một khung, để không thấy nhà mọc từng căn
@@ -221,9 +224,9 @@ export class Khoi {
   cayVe(cx, cz, fx, fz, kr) { this.rung.update(cx, cz, fx, fz, kr); }
 
   // ---- mốc dựng tay: bản xa luôn có, bản gần dựng khi lại gần. Mỗi lúc một mốc, mỗi khung một bước ----
-  // m.on = null chưa có | { o, bong, den, hien }; hien = false: đã dựng và nằm sẵn trên GPU, chưa thay bản xa. Tầm d = khoảng cách trừ max(r, 300) + 260:
+  // m.on = null chưa có | { o, bong, den, hien }; hien = false: đã dựng và nằm sẵn trên GPU, chưa thay bản xa. Tầm d = khoảng cách trừ max(r, 300) + 260: (mức thấp: max(r, 150) + 130)
   // d < 0 hiện, d > 200 cất khỏi cảnh, d > 450 gỡ hẳn; rảnh thì dựng sớm cái đang chạy tới khi d < 160
-  tamMoc(m, x, z) { return Math.hypot(m.x - x, m.z - z) - Math.max(m.r || 0, 300) - 260; }
+  tamMoc(m, x, z) { const l = Math.hypot(m.x - x, m.z - z); return this.low ? (l - Math.max(m.r || 0, 150) - 130) * 1.8 : l - Math.max(m.r || 0, 300) - 260; } // máy yếu: tầm bằng nửa, vùng đệm cất và gỡ cũng ngắn lại
   chonMoc() {
     const c = this.dangCho[0] || this.diem[0], v = Math.hypot(this.vx, this.vz), ranh = !this.viec && !this.o.size; let g = null, gp = 1e9, gan = false, xa = null, xp = 200;
     for (const m of this.moc) {
@@ -233,10 +236,14 @@ export class Khoi {
     }
     return g && (gan || !xa) ? [g, this.dungMoc(g)] : xa ? [xa, xa.on.hien ? this.catMoc(xa) : this.goMoc(xa)] : null;
   }
+  khoiDen(gan) { let g = null, gd = gan ? K * .9 : 1e9; for (const k of this.hangDen) { const b = this.kh.get(k); if (!b) { this.hangDen.delete(k); continue; } const d = Math.hypot((b.i + .5) * K - this.x, (b.j + .5) * K - this.z); if (d < gd) { gd = d; g = k; } } return g; } // khối chờ vẽ đèn gần nhất
   nhipMoc() { // một bước; đang chờ dịch chuyển thì làm tới 8 ms. Trả về số ms đã dùng
     const t0 = performance.now(), ms = this.dangCho.length ? 8 : 0; let t = 0;
     do {
-      if (!this.viecMoc && !(this.viecMoc = this.chonMoc())) { if (!this.hangDen.size) break; const k = this.hangDen.values().next().value; this.hangDen.delete(k); this.viecMoc = [null, this.veDen(this.kh.get(k))]; }
+      if (!this.viecMoc) { // cứ ba mốc thì chen một lượt đèn cho khối sát người chơi, khỏi phải đợi dựng xong hết mới sáng
+        const k = this.hangDen.size && ++this.luotDen % 4 === 0 ? this.khoiDen(true) : null; if (!k) this.viecMoc = this.chonMoc();
+        if (!this.viecMoc) { const q = k || this.khoiDen(); if (!q) break; this.hangDen.delete(q); this.viecMoc = [null, this.veDen(this.kh.get(q))]; }
+      }
       const [m, v] = this.viecMoc, t1 = performance.now(); try { if (v.next().done) this.viecMoc = null; } catch (e) { console.error('mốc ' + m?.id, e); this.viecMoc = null; if (m) { m.hong = 1; if (m.on) for (const _ of this.goMoc(m)); } }
       t = performance.now() - t0; if (m) m.ms = Math.max(m.ms || 0, performance.now() - t1); // bước lâu nhất
     } while (t < ms);
@@ -250,7 +257,7 @@ export class Khoi {
     const N = S.length / TK; for (let a = 0; a < N; a += 300) { themTuong('moc:' + m.id, S, a, Math.min(N, a + 300)); yield; }
     let b = 0, H = []; for (const q of L) { let s = q.geometry.index?.array.byteLength || 0; for (const k in q.geometry.attributes) s += q.geometry.attributes[k].array?.byteLength || 0; if (H.length && b + s > 2e6) { this.napGPU(H); H = []; b = 0; yield; } H.push(q); b += s; } if (H.length) this.napGPU(H);
   }
-  *hienMoc(m) { const n = m.on; for (const v of n.o) this.scene.add(v); n.hien = true; m.den = n.den; this.canDen(n.den); yield; this.themBong(n.bong); }
+  *hienMoc(m) { const n = m.on; for (const v of n.o) this.scene.add(v); n.hien = true; m.den = n.den; this.canDen(n.den); yield; for (const o of n.bong || []) o.trongMoc = 1; this.themBong(n.bong); }
   *catMoc(m) { const n = m.on; for (const v of n.o) this.scene.remove(v); n.hien = false; m.den = null; this.canDen(n.den); this.boBong(n.bong); yield; } // còn nguyên trên GPU, quay lại thì chỉ việc hiện
   *goMoc(m) {
     const n = m.on; if (n.hien) yield* this.catMoc(m); m.on = null; goTuong('moc:' + m.id); yield;

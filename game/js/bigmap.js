@@ -52,10 +52,13 @@ const DD2 = [
   ['Công viên bờ sông Thủ Thiêm', -700, 2960, 'dc', 'cay', .16], ['Nhà thờ Thủ Thiêm', -676, 3265, 'dc', 'tho', .3], ['Chùa Huê Nghiêm', 2458, 1496, 'dc', 'tho', .2], ['Pháp viện Minh Đăng Quang', 3870, 55, 'dc', 'tho', .24], ['Nhạc nước Global City', 6240, -250, 'dc', 'thap', .2], ['Cột cờ Thủ Ngữ', -1096, 3570, 'dc', 'thap', .24],
   ['Vincom Mega Mall Thảo Điền', 2666, 15, 'mua', 'tui', .24], ['Estella Place', 3507, 82, 'mua', 'tui', .3], ['Chợ Thảo Điền', 1285, 9, 'mua', 'tui', .3], ['Chợ Bình Trưng', 4278, 1498, 'mua', 'tui', .24], ['Chợ Bình Khánh', 2394, 1754, 'mua', 'tui', .3], ['Chợ Thạnh Mỹ Lợi', 5585, 3647, 'mua', 'tui', .24],
   ['Bệnh viện Lê Văn Thịnh', 5688, 2240, 'cq', 'vien', .24], ['Bến phà Cát Lái', 7906, 4961, 'di', 'buyt', .16],
+  ['Phố đi bộ Nguyễn Huệ', -1400, 3118, 'dc', 'cay', .16], ['Chợ Bến Thành', -2020, 3305, 'mua', 'tui', .16], ['Nhà hát Thành phố', -1478, 2857, 'dc', 'thap', .2], ['Nhà thờ Đức Bà', -1870, 2535, 'dc', 'tho', .16], ['Bưu điện Trung tâm Sài Gòn', -1781, 2519, 'dc', 'thap', .3], ['Dinh Độc Lập', -2291, 2800, 'dc', 'thap', .16],
+  ['Bến Nhà Rồng', -1060, 3788, 'dc', 'thap', .16], ['Tháp Bitexco', -1332, 3402, 'dc', 'thap', .16], ['Phố Tây Bùi Viện', -2600, 3945, 'an', 'cafe', .24], ['Công viên 23 Tháng 9', -2270, 3590, 'dc', 'cay', .3], ['Công viên Tao Đàn', -2600, 3090, 'dc', 'cay', .3], ['Saigon Centre', -1715, 3240, 'mua', 'tui', .3],
 ];
 const OM2 = [
   ['q2-gtd', 'Ga Thảo Điền', 1848, 205], ['q2-xt', 'Xuân Thủy, Thảo Điền', 1628, -71], ['q2-gap', 'Ga An Phú', 2748, 60], ['q2-grc', 'Ga Rạch Chiếc', 4290, -560], ['q2-tn', 'Trần Não', 1519, 1187], ['q2-hn', 'Lương Định Của', 2391, 1437], ['q2-cvtt', 'Bờ sông Thủ Thiêm', -560, 2760], ['q2-sala', 'Khu đô thị Sala', 700, 3300],
   ['q2-bd', 'Bến Bạch Đằng', -1105, 3275], ['q2-dkc', 'Đảo Kim Cương', 3276, 2400], ['q2-bt', 'Chợ Bình Trưng', 4218, 1532], ['q2-gc', 'Global City', 6328, -143], ['q2-lvt', 'Bệnh viện Lê Văn Thịnh', 5680, 2200], ['q2-tml', 'Chợ Thạnh Mỹ Lợi', 5585, 3647], ['q2-mt', 'Vòng xoay Mỹ Thủy', 6435, 3603], ['q2-cl', 'Bến phà Cát Lái', 7800, 4800],
+  ['q1-nh', 'Phố đi bộ Nguyễn Huệ', -1480, 3098], ['q1-bt', 'Chợ Bến Thành', -1960, 3365], ['q1-nhat', 'Nhà hát Thành phố', -1500, 2880], ['q1-db', 'Nhà thờ Đức Bà', -1905, 2610], ['q1-ddl', 'Dinh Độc Lập', -2150, 2700], ['q1-bv', 'Phố Tây Bùi Viện', -2560, 3925], ['q1-nr', 'Bến Nhà Rồng', -1140, 3830],
 ];
 const TO = { place_of_worship: 1, mall: 1, department_store: 1, marketplace: 1, hospital: 1, park: 1, attraction: 1, ferry_terminal: 1, building: 1 };
 const KIND2 = { bar: 'an', pub: 'an', biergarten: 'an', mall: 'mua', department_store: 'mua', hospital: 'cq', clinic: 'cq' }; // them loai, chi khi co quan 2

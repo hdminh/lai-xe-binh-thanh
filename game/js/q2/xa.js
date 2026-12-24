@@ -8,7 +8,6 @@ import { U, patch } from '../materials.js';
 import { fillPoly, waterMaterial } from '../ground.js';
 import { surf } from '../props.js';
 import { glowTex } from '../textures.js';
-import { hinhThap } from './xa-thap.js';
 
 const K = 480, KL = 960, N0 = 16, HIEN = 63; // ô (63, 63) của uAn không bao giờ ẩn: phần ngoài vùng chơi
 const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
@@ -91,14 +90,6 @@ if(uLit>0.){float l=log2(max(1.,d*1.7)),k=floor(l),t=smoothstep(0.,1.,l-k),pX=uL
 float qu=(1.-th)*(1.-kh)*(1.-min(vX.z,1.))*(1.-smoothstep(3.0,3.5,vH.y))*step(.62,hC(vec2(vX.x*77.,3.)));gX+=mix(vec3(1.,.80,.52),vec3(.85,.95,1.),step(.5,fract(vX.x*9.7)))*qu*.55*uLit;}}
 c*=mix(1.,.72,uWet);diffuseColor.rgb=c;`, MATr = 'roughnessFactor=mix(vH.z<0.?.8:.92,.16,gK);', MATe = 'totalEmissiveRadiance+=gX*uNight;';
 const MATp = 'varying vec3 vH;flat varying vec4 vX;flat varying vec3 vC;flat varying float vA;vec3 gX;float gK;float eB(float a,float b,float x,float w){return smoothstep(a-w,a+w,x)-smoothstep(b-w,b+w,x);}' + CUA;
-function vlThap() {
-  const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 });
-  return patch(m, { key: 'xathap', vPars: 'attribute vec3 aH,aC;attribute vec4 aX;varying vec3 vH;flat varying vec4 vX;flat varying vec3 vC;', vert: 'vH=aH;vX=aX;vC=aC;', fPars: MATp.replace('flat varying float vA;', ''), color: MAT, rough: MATr, emis: MATe });
-}
-export function thapQuan1() { // moc/quan-1.js gọi
-  const T = hinhThap(lin), g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', T.P, 3], ['normal', T.N, 3], ['aH', T.H, 3], ['aX', T.X, 4], ['aC', T.C, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
-  g.setIndex(T.I); g.computeBoundingSphere(); const m = new THREE.Mesh(g, vlThap()); m.name = 'thap-quan-1'; m.matrixAutoUpdate = false; return m;
-}
 function vlNha(mau) {
   const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 });
   return patch(m, { key: 'xanha', uniforms: { uAn, uMau: { value: mau } },

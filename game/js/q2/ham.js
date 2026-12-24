@@ -9,6 +9,7 @@ import { W, clamp, lerp, hash } from '../data.js';
 import { U, patch } from '../materials.js';
 import { GBTho as GB, HAM_RIENG } from '../ground.js';
 import { HAM, TRU_HAM, vomHam as vom } from './moc/cau.js';
+import { SANG_NGAM, GA_NGAM, NHOM_NGAM, duoiMai } from './moc/tuyen-ngam.js';
 
 const BUOC = 6, KHUC = 20; // một mặt cắt mỗi 6 m, một lưới mỗi 20 mặt cắt
 const GO = .3, LE = .24, RGO = .55, RLE = .8; // cao gờ trong, cao lối đi bộ, rộng gờ trong, rộng lối đi bộ
@@ -208,6 +209,11 @@ export function moHam({ scene, sky, traffic, P, snd, low, exp }) {
     const D = matCat(T, M), nhom = dungLong(T, M, D, low, mBien, OT); for (const n of nhom) for (const o of n.o) { o.visible = false; scene.add(o); } const g = { T, M, D, nhom, hien: false }; long.push(g); OG.push(...doan(D.map(q => { const p = cho(q, (q.w0 + q.w1) / 2, 0); return p; }), (D[0].w1 - D[0].w0) / 2 + .6)); }
   if (!OG.length) return null;
   for (const o of OG) { o.x = (o.p[0] + o.p[2]) / 2; o.z = (o.p[1] + o.p[3]) / 2; o.l = Math.hypot(o.p[2] - o.p[0], o.p[3] - o.p[1]); }
+  // ---- metro ngầm: cùng cơ chế sáng với hầm xe (uHamT.y > 0 là metro). Ống kính ở sâu dưới ga hoặc trong hầm metro thì chỉ vẽ lớp 1: ga, hầm, tàu, người, đèn; cả thành phố phía trên bỏ hẳn
+  const NG = W.q2?.ngam ? SANG_NGAM.map(o => ({ ...o, x: (o.p[0] + o.p[2]) / 2, z: (o.p[1] + o.p[3]) / 2, l: Math.hypot(o.p[2] - o.p[0], o.p[3] - o.p[1]) })) : []; let may = null, sauN = false, lop = false;
+  const oNgam = (x, y, z) => { if (y > 3.4) return null; let ra = null, g = 1e9; for (const o of NG) { const bx = o.p[2] - o.p[0], bz = o.p[3] - o.p[1], px = x - o.p[0], pz = z - o.p[1], t = (px * bx + pz * bz) / o.l; if (t < (o.d[0] > .1 ? -8 : 0) || t > o.l + (o.d[1] > .1 ? 8 : 0) || Math.abs(px * bz - pz * bx) / o.l > o.R || y > -.6 && !o.mieng) continue; const u = clamp(t / o.l, 0, 1), h = lerp(o.y[0], o.y[1], u), e = Math.hypot(px - bx * u, pz - bz * u); if (y < h - 1.2 || y > h + o.H || e > g) continue; g = e; ra = { o, d: lerp(o.d[0], o.d[1], u) }; } return ra; };
+  const lop1 = () => { if (lop) return; lop = true; const L = []; for (const k in traffic.tau.I) L.push(traffic.tau.I[k].m); for (const a of traffic.ppl.I) for (const i of a) L.push(i.m); L.push(P.hero.i.m); scene.traverse(o => { if (o.isLight) L.push(o); }); for (const o of L) o?.layers.enable(1); };
+  const nhinRa = (x, y, z) => y > -4.5 || GA_NGAM.some(g => g.loi.some(e => Math.hypot(e.chan[0] - x, e.chan[1] - z) < 9 || (x - e.P[0]) * e.u[0] + (z - e.P[1]) * e.u[1] > 0 && Math.hypot(e.P[0] - x, e.P[1] - z) < e.a1 && Math.abs((x - e.P[0]) * -e.u[1] + (z - e.P[1]) * e.u[0]) < e.W) || g.gieng && Math.hypot(...[0, 1].map(i => g.f.Q(g.gieng.s, g.gieng.t)[i] - [x, z][i])) < 17);
   // bóng tiếp đất, vệt soi đèn hậu
   const MAX = low ? 24 : 64, tam = new THREE.PlaneGeometry(1, 1), bong = new THREE.InstancedMesh(tam.clone().rotateX(-Math.PI / 2), mBong, MAX), soi = new THREE.InstancedMesh(tam, mSoi, MAX * 2); soi.setColorAt(0, new THREE.Color(0, 0, 0)); for (const o of [bong, soi]) { o.frustumCulled = false; o.count = 0; o.visible = false; o.renderOrder = 2; scene.add(o); }
   let t = 0, lx = 1e9, lz = 0, trong = null, vang = null, denCu = false; const E = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), mau = new THREE.Color();
@@ -217,7 +223,7 @@ export function moHam({ scene, sky, traffic, P, snd, low, exp }) {
   // vị trí trong lòng hầm sông Sài Gòn
   const oLong = (x, y, z) => { for (const g of long) { const D = g.D, a = D[0], b = D.at(-1), r = 40; if (x < Math.min(a.x, b.x) - r || x > Math.max(a.x, b.x) + r || z < Math.min(a.z, b.z) - r || z > Math.max(a.z, b.z) + r) continue; let i = g.i ?? 0, bd = 1e9; const xet = (u, v) => { for (let j = u; j <= v; j++) { const q = D[j]; if (!q) continue; const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; i = j; } } }; xet(i - 4, i + 4); if (bd > 200) xet(0, D.length - 1); g.i = i; const q = D[i], s = q.s + (x - q.x) * q.ux + (z - q.z) * q.uz; if (s < 0 || s > g.T.len) continue; const c = noi(D, s), o = (x - c.x) * -c.uz + (z - c.z) * c.ux; if (o < c.w0 - .5 || o > c.w1 + .5 || y < c.h - 1.5 || y > c.h + 6) continue; return { g, q: c, s, o }; } return null; };
 
-  function chonOng(x, z) { const L = OG.map(o => [Math.max(0, Math.hypot(o.x - x, o.z - z) - o.l / 2), o]).sort((a, b) => a[0] - b[0]).slice(0, 16); let n = 0; for (const [d, o] of L) { if (d > 900) break; U.uHamP.value[n].set(...o.p); U.uHamQ.value[n].set(o.y[0], o.y[1], Math.ceil(o.R * 10) * 1000 + o.d[0], o.d[1]); n++; } U.uHamS.value.x = n; }
+  function chonOng(x, z, y) { const sau = NG.length && y < -3 && oNgam(x, y, z), L = (sau ? NG : NG.length ? OG.concat(NG.filter(o => Math.hypot(o.x - x, o.z - z) - o.l / 2 < (o.ham ? o.d[1] < 90 ? 500 : 0 : 170))) : OG).map(o => [Math.max(0, Math.hypot(o.x - x, o.z - z) - o.l / 2), o]).sort((a, b) => a[0] - b[0]).slice(0, 16); let n = 0; for (const [d, o] of L) { if (d > 900) break; U.uHamP.value[n].set(...o.p); U.uHamQ.value[n].set(o.y[0], o.y[1], Math.ceil(o.R * 10) * 1000 + o.d[0], o.d[1]); U.uHamT.value[n].set(o.H || 6.2, o.L || 0, o.mieng ? 1 : 0, 0); n++; } U.uHamS.value.x = n; }
   function hien(x, y, z) { // chỉ vẽ khi ống kính ở trong hầm hoặc nhìn được vào miệng; ở sâu bên trong thì bỏ lòng hầm bên kia
     for (const g of long) { const D = g.D, a = D[0], b = D.at(-1), tr = trong?.g === g, ngoai = Math.min(Math.hypot(a.x - x, a.z - z), Math.hypot(b.x - x, b.z - z)), sau = trong && !tr ? Math.min(trong.s, trong.g.T.len - trong.s) : 0, v = tr || (trong ? sau < 45 : ngoai < 420 && y < 40);
       for (const q of g.nhom) for (const o of q.o) o.visible = v; } } // cả lòng hầm: từ ngoài miệng nhìn suốt theo dốc thấy tới đoạn giữa, bỏ khúc giữa thì hở một vạch trời
@@ -234,17 +240,18 @@ export function moHam({ scene, sky, traffic, P, snd, low, exp }) {
   const ra = {
     long, OG, oDau, oLong,
     // giữ ống kính trong lòng hầm: gọi ngay sau P.camera
-    cam(cam) { if (P.inn || P.y > -1.5) return; const c = cam.position, v = oDau(P.x, P.y + .5, P.z); if (!v) { // sắp chui vào hoặc vừa ra khỏi miệng hầm: hạ ống kính dần cho lọt dưới vòm
+    oNgam, cam(cam) { may = cam; if (P.inn || P.y > -1.5) return; const c = cam.position, v = oDau(P.x, P.y + .5, P.z); if (!v) { // sắp chui vào hoặc vừa ra khỏi miệng hầm: hạ ống kính dần cho lọt dưới vòm
         for (const g of long) for (const [q, d] of [[g.D[0], -1], [g.D.at(-1), 1]]) { const s = ((P.x - q.x) * q.ux + (P.z - q.z) * q.uz) * d, o = (P.x - q.x) * -q.uz + (P.z - q.z) * q.ux; if (s > 0 && s < 32 && o > q.w0 && o < q.w1) c.y = Math.min(c.y, P.y + lerp(4.3, 13, s / 32)); } return; } if (P.cam.mode === 3 && c.y > P.y + 12) { const f = P.cam.sy ?? P.yaw; c.set(P.x - Math.sin(f) * 9, P.y + 3.9, P.z - Math.cos(f) * 9); cam.lookAt(P.x, P.y + .8, P.z); P.cam.yaw = Math.atan2(P.x - c.x, P.z - c.z); }
       const g = oLong(P.x, P.y + .5, P.z); if (g) { const D = g.g.D, q = D[clamp(g.g.i, 0, D.length - 1)], s = q.s + (c.x - q.x) * q.ux + (c.z - q.z) * q.uz; if (s > .5 && s < g.g.T.len - .5) { const n = noi(D, s), o = (c.x - n.x) * -n.uz + (c.z - n.z) * n.ux, k = clamp(o, n.w0 + .45, n.w1 - .45); if (k !== o) { c.x += -n.uz * (k - o); c.z += n.ux * (k - o); } const vat = Math.max(Math.min(k - n.w0, n.w1 - k) < VAT + .3 ? .75 : 0, ...QUAT.map(q => 1.35 * clamp(1.2 - Math.abs(s - g.g.T.len * q) / 12, 0, 1))); c.y = clamp(c.y, n.h + .35, n.h + TRAN - .4 - vat - .7 * clamp(1 - Math.min(s, g.g.T.len - s) / 12, 0, 1)); } else { const e = s < 1 ? D[0] : D.at(-1); c.y = Math.min(c.y, Math.max(e.h, P.y) + 4.3); } }
       else { const w = oDau(c.x, Math.min(c.y, v.h + 5), c.z); if (w) { c.y = Math.min(c.y, Math.min(-.75, w.h + 5.5) - .35); const l = w.o.R - 1.1 - .4; if (Math.abs(w.l) > l) { const k = (Math.abs(w.l) - l) * Math.sign(w.l), nx = -(w.o.p[3] - w.o.p[1]) / w.o.l, nz = (w.o.p[2] - w.o.p[0]) / w.o.l; c.x -= nx * k; c.z -= nz * k; } } } },
     // gọi mỗi khung sau sky.update và traffic.render
     update(dt, x, y, z) {
-      if ((t -= dt || .02) <= 0 || Math.abs(x - lx) + Math.abs(z - lz) > 25) { t = .25; lx = x; lz = z; chonOng(x, z); }
-      const S = U.uHamS.value, d = 1 - U.uNight.value, o = oDau(x, y, z), quen = clamp((o ? o.d : 0) / 32, 0, 1); S.y = 1.95 / exp() * lerp(1 - .48 * d, 1, quen * quen * (3 - 2 * quen)); S.w = d; // ban ngày đứng ngoài nhìn vào thì hầm tối, vào khoảng 30 m thì mắt quen dần
+      if ((t -= dt || .02) <= 0 || Math.abs(x - lx) + Math.abs(z - lz) > 25) { t = .25; lx = x; lz = z; chonOng(x, z, y); }
+      const m = NG.length ? oNgam(x, y, z) : null, s1 = !!m && (m.o.ham ? m.d > 60 : !nhinRa(x, y, z)); if (s1 !== sauN && may) { sauN = s1; chonOng(x, z, y); if (s1) { lop1(); may.layers.set(1); } else may.layers.set(0); } U.uHamS.value.z = m?.o.mieng ? 1 : 0; for (const o of NHOM_NGAM) o.nhin?.(x, y, z, m, s1);
+      const S = U.uHamS.value, d = 1 - U.uNight.value, o = oDau(x, y, z); S.ngam = clamp((S.ngam || 0) + (sauN && !m?.o.ham ? 1 : -1) * (dt || .02) * 1.6, 0, 1); /* trong ga ngầm: ảnh bớt ngả vàng */ const quen = clamp((o ? o.d : m ? m.d * 1.6 : 0) / 32, 0, 1); S.y = 1.95 / exp() * lerp(1 - .48 * d, 1, quen * quen * (3 - 2 * quen)); S.w = d; // ban ngày đứng ngoài nhìn vào thì hầm tối, vào khoảng 30 m thì mắt quen dần
       if (!S.x) { trong = null; if (vang) tieng(0); if (denCu) { if (U.uNight.value < .4) P.light = 0; denCu = false; } hien(x, y, z); bong.visible = soi.visible = false; return; } // xa mọi hầm trên 900 m
       const h = sky.hemi, n = sky.sun; uTroi.value.set(h.color.r, h.color.g, h.color.b).multiplyScalar(h.intensity * .55).addScaledVector(X.set(n.color.r, n.color.g, n.color.b), n.intensity * .07);
-      trong = oLong(x, y, z); if (o && o.d > 6) sky.rainM.visible = false; hien(x, y, z); batDen(); xeTrong(x, y, z);
+      trong = oLong(x, y, z); if (o && o.d > 6 || m && m.d > 2 || NG.length && duoiMai(x, y, z)) sky.rainM.visible = false; hien(x, y, z); batDen(); xeTrong(x, y, z);
       const p = P.inn ? null : oDau(P.x, P.y + .5, P.z); if (p && !P.light && !P.K.foot) { P.light = 1; denCu = true; } else if (!p && denCu) { if (U.uNight.value < .4) P.light = 0; denCu = false; } tieng(p ? clamp(p.d / 25, .25, 1) : 0);
     }
   };

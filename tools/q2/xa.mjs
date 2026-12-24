@@ -10,7 +10,6 @@ import { P, K, W_B, KHOI, VANH, VUNG, LOI, TAT, docOsm, vongOsm, laNuoc, un, chu
 import { khuTai } from './khu.mjs';
 import { docNha, docMoc } from './nha.mjs';
 import { docNen } from './nen.mjs';
-import { XOA, VONG } from '../../game/js/q2/xa-thap.js';
 
 const TAY = fileURLToPath(import.meta.url), GOC = path.resolve(path.dirname(TAY), '../..');
 const { round, floor, min, max, hypot } = Math;
@@ -139,8 +138,8 @@ export function taoXa({ nen = docNen(), nha = docNha(), bao = () => { } } = {}) 
   // 4. hộp nhà: gom theo khối, cao trước thấp sau (game bớt dần nhà thấp khi ra xa)
   const mau = nha.mau, mi = new Map(mau.map((m, k) => [m, k])); if (mau.length > 256) throw Error('bảng màu quá 256');
   const them = (r, x, z, l, w, a, chan, h, t, m, km) => { const g = -DEM_GOC, cx = x - r.i * K - g, cz = z - r.j * K - g; if (cx < 0 || cz < 0 || cx > 650 || cz > 650 || l < .5 || h < 1 || chu(x, z) === 1) return; r.nha.push([round(cx * 10) * 10, round(cz * 10) * 10, min(65535, max(1, round(l * 5)) * 20), min(65535, max(1, round(w * 5)) * 20), round(a / Math.PI * 256) & 255, round(h * 10), min(255, round(chan)), mi.get(t), mi.get(m) & 31 | km << 5]); };
-  // chỗ có mốc dựng tay (moc-*.json) và tháp quận 1 (xa-thap.js) thì không dựng hộp; nha.mjs đã bỏ sẵn, lọc lại phòng khi nha.json cũ hơn file mốc
-  const VM = [...docMoc().vong.map(v => v.p), ...XOA].map(p => ({ p, a: min(...p.map(q => q[0])), b: max(...p.map(q => q[0])), c: min(...p.map(q => q[1])), d: max(...p.map(q => q[1])) }));
+  // chỗ có mốc dựng tay (moc-*.json) thì không dựng hộp; nha.mjs đã bỏ sẵn, lọc lại phòng khi nha.json cũ hơn file mốc
+  const VM = docMoc().vong.map(v => v.p).map(p => ({ p, a: min(...p.map(q => q[0])), b: max(...p.map(q => q[0])), c: min(...p.map(q => q[1])), d: max(...p.map(q => q[1])) }));
   const trongMoc = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
   const thapTay = (x, z) => VM.some(v => x > v.a && x < v.b && z > v.c && z < v.d && trongMoc(v.p, x, z));
   for (const b of nha.b) { const r = lay(b.i, b.j, 0); for (const q of b.xa) if (!thapTay(q[0], q[1])) them(r, ...q, b.tuong, b.mai, b.kieuMai); }
@@ -175,11 +174,7 @@ function moGian(c, d) { // Douglas-Peucker trên tuyến hở
 }
 export function ghiXa(ra = path.join(GOC, 'game/data/q2'), o = {}) { const { json, bin } = taoXa(o), s = JSON.stringify(json); fs.mkdirSync(ra, { recursive: true }); fs.writeFileSync(path.join(ra, 'xa.json'), s); fs.writeFileSync(path.join(ra, 'xa.bin'), bin); return { json: s, bin }; }
 
-if (process.argv.includes('--moc')) { // tháp quận 1 dựng tay: viết lại moc-quan-1.json theo xa-thap.js, chạy trước nha.mjs
-  const M = new Map(); for (const [ten, p, , loi] of VONG) if (!loi) { if (!M.has(ten)) M.set(ten, { id: 'quan-1-' + (M.size + 1), ten, x: 0, z: 0, r: 0, xoa: [] }); M.get(ten).xoa.push(p.map(q => q.map(v => round(v * 10) / 10))); }
-  for (const m of M.values()) { const q = m.xoa.flat(); m.x = round(q.reduce((s, v) => s + v[0], 0) / q.length); m.z = round(q.reduce((s, v) => s + v[1], 0) / q.length); m.r = Math.ceil(max(...q.map(v => hypot(v[0] - m.x, v[1] - m.z)))); }
-  fs.writeFileSync(path.join(GOC, 'tools/q2/moc-quan-1.json'), '[' + [...M.values()].map(m => JSON.stringify(m)).join(',\n') + ']\n'); console.log('moc-quan-1.json', M.size, 'tháp');
-} else if (process.argv[1] === TAY) {
+if (process.argv[1] === TAY) {
   const { gzipSync } = await import('node:zlib'), T = Date.now(), ra = process.argv.find(a => a.startsWith('--ra='))?.slice(5), q = ghiXa(ra && path.resolve(ra), { bao: s => console.log(((Date.now() - T) / 1000).toFixed(1).padStart(6) + ' s', s) });
   for (const [t, d] of [['xa.json', q.json], ['xa.bin', q.bin]]) console.log(t, (d.length / 1e6).toFixed(2), 'MB, gzip', (gzipSync(d).length / 1e3).toFixed(0), 'KB');
   const J = JSON.parse(q.json), d = {}; for (const k of J.khoi) for (const t of ['l', 'w', 'g', 'u', 'c2', 'a']) if (k[t]) d[t] = (d[t] || 0) + JSON.stringify(k[t]).length; console.log('ký tự từng lớp', d, 'đường', JSON.stringify(J.duong).length, 'ngoài', JSON.stringify(J.ngoai).length);

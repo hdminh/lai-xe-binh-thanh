@@ -1,7 +1,7 @@
 // Uniform dung chung + ham va shader: anh den duong ban dem, bong do xa, mat duong uot.
 import * as THREE from './three.js';
 import { W } from './data.js';
-export const U = { uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uLit: { value: 0 }, uLamp: { value: null }, uLampR: { value: new THREE.Vector4(0, 0, 1, 1) }, uBig: { value: null }, uBigR: { value: new THREE.Vector4(0, 0, 1, 1) }, uLampQ: { value: null }, uLampQR: { value: new THREE.Vector4(0, 0, 1 / 1920, 0) }, uBigQ: { value: null }, uBigQR: { value: new THREE.Vector4(0, 0, 1 / 1920, 1 / 1920) }, uFarT: { value: null }, uFarM: { value: new THREE.Matrix4() }, uFarOn: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uWind: { value: 1 }, uWarm: { value: new THREE.Vector3(1, 1, 1) }, uHamP: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uHamQ: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uHamS: { value: new THREE.Vector4() } }; // uWarm: chi dung khi khong co hau ky (may yeu); uLampQ, uBigQ: cua so truot 1920 m lap lai, moi khoi quan 2 mot o 480 m (uLampQR: tam, 1/1920, bat)
+export const U = { uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uLit: { value: 0 }, uLamp: { value: null }, uLampR: { value: new THREE.Vector4(0, 0, 1, 1) }, uBig: { value: null }, uBigR: { value: new THREE.Vector4(0, 0, 1, 1) }, uLampQ: { value: null }, uLampQR: { value: new THREE.Vector4(0, 0, 1 / 1920, 0) }, uBigQ: { value: null }, uBigQR: { value: new THREE.Vector4(0, 0, 1 / 1920, 1 / 1920) }, uFarT: { value: null }, uFarM: { value: new THREE.Matrix4() }, uFarOn: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uWind: { value: 1 }, uWarm: { value: new THREE.Vector3(1, 1, 1) }, uHamP: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uHamQ: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uHamT: { value: Array.from({ length: 16 }, () => new THREE.Vector4(6.2, 0, 0, 0)) }, uHamS: { value: new THREE.Vector4() } }; // uWarm: chi dung khi khong co hau ky (may yeu); uLampQ, uBigQ: cua so truot 1920 m lap lai, moi khoi quan 2 mot o 480 m (uLampQR: tam, 1/1920, bat)
 const VP = `varying vec3 vWP;uniform float uTime,uWind;\n`;
 // doan ve dau trong shader cua moi vat lieu. FP: khong co quan 2. FPQ: co quan 2, them den cua khoi, anh sang trong ham kin, va h21 lay du 1024 truoc (xa goc hang cay so thi so thuc 32 bit khong con du min cho nhieu hat)
 const CHUNG = `float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -11,18 +11,24 @@ const FP = `varying vec3 vWP;uniform float uTime,uNight,uWet,uLit,uFarOn;uniform
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 ${CHUNG}
 vec3 lampLight(){vec2 lx=abs(vWP.xz-cameraPosition.xz);if(max(lx.x,lx.y)>1000.)return vec3(0.);vec3 c=texture2D(uLamp,(vWP.xz-uLampR.xy)*uLampR.zw).rgb;return c*(.3+.62*c)*uNight*1.05*(1.-.85*smoothstep(3.,12.,vWP.y))*(1.-smoothstep(12.,22.,vWP.y))*(.8+.2*smoothstep(0.,1.5,vWP.y));}\n`;
-// ham kin quan 2 (q2/ham.js dien): P = hai dau truc, Q = cao do hai dau + khoang cach toi mieng ham gan nhat hai dau (cong nghin lan nua be rong tinh bang dm), S = so doan, do sang den, -, nang ngoai troi. gHam: sau trong ham bao nhieu met (0 = ngoai), gHamY: cao tren mat duong
+// ham kin quan 2 (q2/ham.js dien): P = hai dau truc, Q = cao do hai dau + khoang cach toi mieng ham gan nhat hai dau (cong nghin lan nua be rong tinh bang dm), S = so doan, do sang den, 1 khi ong kinh o doan ham metro sat mieng (long ham nho len khoi mat dat), nang ngoai troi. gHam: sau trong ham bao nhieu met (0 = ngoai), gHamY: cao tren mat duong
+// T = cao long ham tren mat duong, do sang den ga metro (0 = ham xe): ga ngam va ham metro cung dung co che nay (ham.js lay SANG_NGAM cua moc/tuyen-ngam.js). gHamL > 0 la dang o trong metro: khong uot, bien va den tu sang ca ban ngay
 // hai ham canh nhau thi vung cua chung chong len nhau o vach giua: lay doan co truc gan nhat, dung lay doan sau nhat (tuong se loang lo tung mang sang toi)
 // lampLight: nen den cua loi la anh cuon quanh nguoi choi (props.js), qua 1.000 m thi tat. uLampQ: kenh a la cao do chan den ((m+32)/96), nen den tren cau cao, trong ham sau van sang dung cho
 const FPQ = `varying vec3 vWP;uniform float uTime,uNight,uWet,uLit,uFarOn;uniform vec3 uWarm;uniform sampler2D uLamp,uLampQ,uFarT;uniform vec4 uLampR,uLampQR;uniform mat4 uFarM;uniform vec3 uFocus;
-uniform vec4 uHamP[16],uHamQ[16],uHamS;float gHam=0.,gHamY=0.;
-void doHam(){if(vWP.y>-.6||uHamS.x<.5)return;float gn=1e9;for(int i=0;i<16;i++){if(float(i)>=uHamS.x)break;vec2 a=uHamP[i].xy,b=uHamP[i].zw-a,p=vWP.xz-a;float L=length(b),t=dot(p,b)/L;vec2 q=uHamQ[i].xy;float R=floor(uHamQ[i].z/1000.),d0=uHamQ[i].z-R*1000.,d1=uHamQ[i].w,u=clamp(t/L,0.,1.);if(t<(d0>.1?-8.:0.)||t>L+(d1>.1?8.:0.)||abs(p.x*b.y-p.y*b.x)/L>R*.1)continue;float y=vWP.y-mix(q.x,q.y,u);if(y<-1.2||y>6.2)continue;float e=length(p-b*u);if(e<gn){gn=e;gHam=max(mix(d0,d1,u),.01);gHamY=y;}}}
-vec3 denHam(vec3 n){float h=gHamY;return vec3(.92,.98,1.07)*mix(.34+.66*max(n.y,0.)+.06*n.y,.13,smoothstep(3.7,5.,h))*mix(.55+.45*smoothstep(0.,.8,h),1.,step(.6,n.y))*uHamS.y*(1.+uHamS.w*.8*exp(-gHam/40.));}
+uniform vec4 uHamP[16],uHamQ[16],uHamT[16],uHamS;float gHam=0.,gHamY=0.,gHamL=0.;
+void doHam(){if(vWP.y>(uHamS.z>.5?3.4:-.6)||uHamS.x<.5)return;float gn=1e9;for(int i=0;i<16;i++){if(float(i)>=uHamS.x)break;vec2 a=uHamP[i].xy,b=uHamP[i].zw-a,p=vWP.xz-a;float L=length(b),t=dot(p,b)/L;vec2 q=uHamQ[i].xy;float R=floor(uHamQ[i].z/1000.),d0=uHamQ[i].z-R*1000.,d1=uHamQ[i].w,u=clamp(t/L,0.,1.);if(t<(d0>.1?-8.:0.)||t>L+(d1>.1?8.:0.)||abs(p.x*b.y-p.y*b.x)/L>R*.1)continue;float y=vWP.y-mix(q.x,q.y,u);if(y<-1.2||y>uHamT[i].x||(vWP.y>-.6&&uHamT[i].z<.5))continue;float e=length(p-b*u);if(e<gn){gn=e;gHam=max(mix(d0,d1,u),.01);gHamY=y;gHamL=uHamT[i].y;}}}
+float gUot(){return gHam>0.?0.:uWet;}
+float gDem(){return gHamL>0.?max(uNight,smoothstep(4.,16.,gHam)):uNight;}
+vec3 denHam(vec3 n){float h=gHamY;if(gHamL>0.)return vec3(1.,.985,.955)*(.60+.26*max(n.y,0.)+.10*abs(n.x)+.05*n.z-.06*max(-n.y,0.))*gHamL*uHamS.y*(1.-exp(-gHam/9.));return vec3(.92,.98,1.07)*mix(.34+.66*max(n.y,0.)+.06*n.y,.13,smoothstep(3.7,5.,h))*mix(.55+.45*smoothstep(0.,.8,h),1.,step(.6,n.y))*uHamS.y*(1.+uHamS.w*.8*exp(-gHam/40.));}
 float h21(vec2 p){p=mod(p,1024.);p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 ${CHUNG}
 float lampY(float y){return (1.-.85*smoothstep(3.,12.,y))*(1.-smoothstep(12.,22.,y))*(.8+.2*smoothstep(0.,1.5,y));}
-vec3 lampLight(){if(uNight<.01||gHam>5.)return vec3(0.);vec2 lx=abs(vWP.xz-cameraPosition.xz);vec3 c=texture2D(uLamp,(vWP.xz-uLampR.xy)*uLampR.zw).rgb*step(max(lx.x,lx.y),1000.);if(uLampQR.w<.5)return c*(.3+.62*c)*uNight*1.05*lampY(vWP.y);
-vec4 q=texture2D(uLampQ,vWP.xz*uLampQR.z);float y=vWP.y-q.a*96.+32.;return (c*(.3+.62*c)*lampY(vWP.y)+q.rgb*(.3+.62*q.rgb)*lampY(y)*smoothstep(-4.,-1.5,y)*(1.-smoothstep(540.,650.,distance(vWP.xz,uLampQR.xy))))*uNight*1.05;}\n`;
+vec3 lampLight(){if(uNight<.01||gHam>5.||gHamL>0.)return vec3(0.);vec2 lx=abs(vWP.xz-cameraPosition.xz);vec3 c=texture2D(uLamp,(vWP.xz-uLampR.xy)*uLampR.zw).rgb*step(max(lx.x,lx.y),1000.);if(uLampQR.w<.5)return c*(.3+.62*c)*uNight*1.05*lampY(vWP.y);
+vec4 q=texture2D(uLampQ,vWP.xz*uLampQR.z);float y=vWP.y-q.a*96.+32.;return (c*(.3+.62*c)*lampY(vWP.y)+q.rgb*(.3+.62*q.rgb)*lampY(y)*smoothstep(-4.,-1.5,y)*(1.-smoothstep(540.,650.,distance(vWP.xz,uLampQR.xy))))*uNight*1.05;}
+#define uWet gUot()
+#define uNight gDem()
+`;
 export function patch(m, o = {}) {
   m.onBeforeCompile = s => { const q2 = !!W.q2;
     Object.assign(s.uniforms, U, o.uniforms || {});

@@ -6,7 +6,9 @@
 //
 // Sửa tay ở sua-duong.json. Đường tìm theo mã OSM, điểm là mét trong game:
 //   bo [mã] bỏ | cat [mã, từ, tới] bỏ một khúc | uon [mã, điểm...] thay hình khúc giữa điểm đầu và cuối | nut [x, z, x mới, z mới] dời nút
-//   hep [mã, từ, tới, rộng, làn] khúc hẹp có vuốt | dau [mã, nút, điểm] đầu đường lệch khỏi tâm nút | song các làn chạy song song tim cầu
+//   hep [mã, từ, tới, rộng, làn, 1 = vẫn kẻ vạch] khúc hẹp hoặc rộng hơn, có vuốt | dau [mã, nút, điểm] đầu đường lệch khỏi tâm nút | song các làn chạy song song tim cầu
+//   vach [x, z] thêm vạch qua đường (chiếu lên tim đường gần nhất trong 3 m)
+//   boVach [x, z, bán kính] bỏ vạch qua đường tự sinh (chỗ mốc dựng tay tự kẻ vạch kiểu khác)
 //   dong [mã] đường có thật nhưng đang cấm xe: giữ hình, v = 0 (xe tự lái, chỉ đường không vào)
 //   canh {mã: lan, w, cls, ow, sau, tang} | cao, ham, noi luật cao độ (moc: lấy tim, bảng h theo lý trình từ moc-*.json) | canCao ép cao độ tại điểm
 // Đọc thêm moc-*.json: boDuong, duong (bỏ), cau (mặt cầu mốc đã dựng: giữ cạnh, không dựng, không tô), cao.
@@ -15,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import ClipperLib from 'clipper-lib';
 import { P, VUNG, LOI, NOI, CANH_LO, chu, docOsm, vongOsm, un } from './vung.mjs';
 import { docTho } from './tho.mjs';
@@ -243,11 +246,11 @@ function dung() {
     console.log('  nhà', nh, ', thu hẹp theo nhà', hep, 'đường');
   }
   { // hep: khúc hẹp hơn phần còn lại (dưới ga, giữa hai tường); hai đầu có đoạn vuốt 12 m, mặt đường của đoạn vuốt là hình thang (matDuong)
-    let nx = 0; for (const [id, a, b, rongHep, lan] of SUA.hep || []) {
+    let nx = 0; for (const [id, a, b, rongHep, lan, keVach] of SUA.hep || []) {
       let k = null, bd = 9; for (const w of ways) if (w.id === id) { const u = chieuTuyen(w.pts, a), v = chieuTuyen(w.pts, b); if (v[1] > u[1] && u[0] + v[0] < bd) { bd = u[0] + v[0]; k = [w, u[1], v[1]]; } } if (!k) { console.log('  không thấy khúc hẹp', id); continue; }
       const [w, s0, s1] = k, L = daiCua(w.pts), M = [0, Math.max(0, s0 - 12), s0, s1, Math.min(L, s1 + 12), L], W0 = w.wo || w.w, cum = [0]; for (let i = 1; i < w.pts.length; i++) cum.push(cum[i - 1] + hyp(w.pts[i][0] - w.pts[i - 1][0], w.pts[i][1] - w.pts[i - 1][1]));
       const nut = M.map((s, i) => { if (!i || s < 1) return w.ids[0]; if (i === 5 || s > L - 1) return w.ids.at(-1); const id = 'h' + nx++; nodePos.set(id, doanCon(w.pts, 0, s).at(-1)); return id; }); ways.splice(ways.indexOf(w), 1);
-      for (let i = 1; i < 6; i++) { if (nut[i] === nut[i - 1]) continue; const ids = [nut[i - 1], ...w.ids.filter((_, j) => j && j < w.ids.length - 1 && cum[j] > M[i - 1] + .3 && cum[j] < M[i] - .3), nut[i]], tr = i > 1 && i < 5 ? { tron: 1, lanes: lan || w.lanes } : {}; ways.push({ ...w, ids, pts: ids.map(q => nodePos.get(q)), wo: 0, w: i === 3 ? rongHep : i === 2 || i === 4 ? +((W0 + rongHep) / 2).toFixed(2) : W0, ...tr, ...(i === 2 ? { vuot: [W0, rongHep] } : i === 4 ? { vuot: [rongHep, W0] } : {}) }); }
+      for (let i = 1; i < 6; i++) { if (nut[i] === nut[i - 1]) continue; const ids = [nut[i - 1], ...w.ids.filter((_, j) => j && j < w.ids.length - 1 && cum[j] > M[i - 1] + .3 && cum[j] < M[i] - .3), nut[i]], tr = i > 1 && i < 5 ? { tron: keVach && i === 3 ? 0 : 1, lanes: lan || w.lanes } : {}; ways.push({ ...w, ids, pts: ids.map(q => nodePos.get(q)), wo: 0, w: i === 3 ? rongHep : i === 2 || i === 4 ? +((W0 + rongHep) / 2).toFixed(2) : W0, ...tr, ...(i === 2 ? { vuot: [W0, rongHep] } : i === 4 ? { vuot: [rongHep, W0] } : {}) }); }
     }
   }
   const CANG = OSM.filter(e => e.id === 410427637).flatMap(e => vongOsm(e).o), trongCang = p => { let n = 0, m = 0; for (let i = 1; i < p.length; i++) for (let k = 0; k < 4; k++) { const f = (k + .5) / 4, l = hyp(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); m += l; if (CANG.some(v => trongVong(v, p[i - 1][0] + (p[i][0] - p[i - 1][0]) * f, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * f))) n += l; } return n > m / 2; };
@@ -333,7 +336,7 @@ function dung() {
   }
 
   // ---------- 5. mặt đường ----------
-  const dat = process.argv.includes('--nhanh') ? { r: [], s: [], m: [], t: [], isl: [] } : matDuong(E, tick, cu); // --nhanh: bỏ mặt đường, để thử cao độ
+  const dat = process.argv.includes('--nhanh') ? { r: [], s: [], m: [], t: [], isl: [] } : matNho(E, tick, cu); // --nhanh: bỏ mặt đường, để thử cao độ
   tick('mặt đường');
 
   // ---------- 6. đèn, vạch qua đường, trạm, cầu bộ hành ----------
@@ -558,6 +561,13 @@ function giaiCao(E, SUA, { trongH, tick }) {
 const NHUA = 1.3;
 // các khúc của tuyến p có cao độ h dưới H, cắt đúng chỗ h = H
 const khucThap = (p, h, H) => { const o = []; let c = []; p.forEach((q, i) => { if (i && h[i] < H !== h[i - 1] < H) { const t = (H - h[i - 1]) / (h[i] - h[i - 1]), a = p[i - 1]; c.push([a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t]); if (h[i] >= H) { o.push(c); c = []; } } if (h[i] < H) c.push(q); }); o.push(c); return o.filter(c => c.length > 1); };
+// matDuong tốn hơn một phút: hình đường, dữ liệu nhà và mã tệp này không đổi thì dùng lại kết quả lần trước (.tam/q2/mat-duong.json)
+function matNho(E, tick, cu) {
+  const tep = path.join(path.dirname(RA), 'mat-duong.json'), G = fileURLToPath(new URL('../../data/', import.meta.url)), co = ['q2/nha.json', 'q1/nha.json'].map(f => { try { const t = fs.statSync(G + f); return [f, t.size, t.mtimeMs]; } catch { return [f, 0]; } });
+  const khoa = createHash('sha1').update(fs.readFileSync(fileURLToPath(import.meta.url))).update(JSON.stringify([co, VUNG, CANH_LO, cu.map(c => [c.p, c.h, c.w]), E.map(e => [e.t, e.dan, e.len, e.pts, e.h, e.w.w, e.w.vuot, e.w.cls, e.w.ow, e.w.link, e.w.bd, e.w.moc, e.w.vh, e.w.vx])])).digest('hex');
+  try { const c = JSON.parse(fs.readFileSync(tep, 'utf8')); if (c.khoa === khoa) { tick('  mặt đường: dùng lại kết quả cũ'); return c.kq; } } catch { /* chưa có */ }
+  const kq = matDuong(E, tick, cu); fs.writeFileSync(tep, JSON.stringify({ khoa, kq })); return kq;
+}
 function matDuong(E, tick, cu) {
   const veC = ps => ps.flatMap(p => p.map((r, k) => { const c = r.map(toC); if (C.Clipper.Orientation(c) !== (k === 0)) c.reverse(); return c; }));
   const V = veC(VUNG), gE = E.filter(e => !e.t && !e.w.moc), lo0 = CANH_LO.filter(c => !c.t).map(c => ({ pts: c.doan.filter(d => d.length > 1), w: c.w }));
@@ -658,6 +668,7 @@ function phuKien(E, nodes, { OSM, signals, crossings, nodePos, SUA }) {
   // vạch qua đường: nút crossing và chỗ footway=crossing cắt đường
   const L = new LuoiDoan(24); for (const e of E) if (e.w.cls >= 1 && !e.t) for (let i = 1; i < e.pts.length; i++) L.them(e.pts[i - 1], e.pts[i], e);
   const cross = [], them = (x, z, min) => { let b = null, bd = 3; L.gan(x, z, 3, (c, d, e) => { if (e.w.cls < min) return; const h = chieu(x, z, c, d); if (h[0] < bd) { bd = h[0]; const l = hyp(d[0] - c[0], d[1] - c[1]) || 1; b = [h[1], h[2], (d[0] - c[0]) / l, (d[1] - c[1]) / l, e.w.w]; } }); if (b && !cross.some(q => hyp(q[0] - b[0], q[1] - b[1]) < 5)) cross.push(b); };
+  for (const q of SUA.vach || []) them(q[0], q[1], 1);
   for (const id of crossings) { const p = nodePos.get(id); if (chu(...p) === 2) them(p[0], p[1], 2); }
   const bo = OSM.filter(e => e.type === 'way' && /^(footway|path|steps|pedestrian|cycleway)$/.test(e.tags?.highway || '') && e.geometry && !e.geometry.some(q => !q)).map(e => ({ t: e.tags, id: e.id, nodes: e.nodes, p: e.geometry.map(q => P(q.lon, q.lat)) }));
   const catDoan = (a, b, c, d) => { const rx = b[0] - a[0], rz = b[1] - a[1], sx = d[0] - c[0], sz = d[1] - c[1], D = rx * sz - rz * sx; if (Math.abs(D) < 1e-9) return null; const wx = c[0] - a[0], wz = c[1] - a[1], t = (wx * sz - wz * sx) / D, u = (wx * rz - wz * rx) / D; return t < 0 || t > 1 || u < 0 || u > 1 ? null : [a[0] + rx * t, a[1] + rz * t]; };
@@ -683,7 +694,8 @@ function phuKien(E, nodes, { OSM, signals, crossings, nodePos, SUA }) {
     if (!a && !b) fb.push({ h0: 0, h1: 0, w: +w.t.width || 2.4, k: 2, p: w.p, id: w.id }); else fb.push({ h0: a || 0, h1: b || 0, w: +w.t.width || 2.2, k: 3, p: w.p, id: w.id });
   }
   console.log('  cầu bộ hành', fb.length, ', bỏ', le, 'lối đi là lề cầu đường bộ');
-  return { cut, sigs, cross: cross.map(q => [r2(q[0]), r2(q[1]), Math.round(q[2] * 1000), Math.round(q[3] * 1000), r2(q[4])]), bus, fb: fb.map(f => [r2(f.h0), r2(f.h1), r2(f.w), f.k, ring(f.p)]) };
+  const boV = SUA.boVach || [], giuV = cross.filter(q => !boV.some(b => hyp(q[0] - b[0], q[1] - b[1]) < b[2])); if (boV.length) console.log('  bỏ', cross.length - giuV.length, 'vạch qua đường theo boVach');
+  return { cut, sigs, cross: giuV.map(q => [r2(q[0]), r2(q[1]), Math.round(q[2] * 1000), Math.round(q[3] * 1000), r2(q[4])]), bus, fb: fb.map(f => [r2(f.h0), r2(f.h1), r2(f.w), f.k, ring(f.p)]) };
 }
 
 if (process.argv[1] === TAY) dung();

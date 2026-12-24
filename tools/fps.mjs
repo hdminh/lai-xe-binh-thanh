@@ -1,6 +1,6 @@
 // chay vong lap that, giu ga, do khoang cach khung hinh
 import puppeteer from './node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
-const [q, w, h, url] = [process.argv[2], +process.argv[3], +process.argv[4], process.argv[5] || 'http://localhost:5181/'];
+const [q, w, h, url] = [process.argv[2], +process.argv[3], +process.argv[4], process.argv[5] || 'http://localhost:' + (process.env.PORT || 5181) + '/'];
 const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const p = await b.newPage(); const err = []; p.on('pageerror', e => err.push(e.message)); await p.setViewport({ width: w, height: h });
 await p.goto(url + '?q=' + q); await p.waitForFunction('window.ready', { timeout: 45000 }); await p.click('#go'); await new Promise(r => setTimeout(r, 5000));

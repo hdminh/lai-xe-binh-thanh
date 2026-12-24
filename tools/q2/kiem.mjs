@@ -45,7 +45,7 @@ for (const [i, j] of T.khoi) { const f = path.join(RA, 'k', `${i}_${j}.json`); i
   const dai = { o: null, lan: null, e: roadsCu.length, b: bldCu.length, tr: M.trees.length, sig: M.sig.length, bar: M.bar.length, fb: M.fb.length, poi: M.poi.length, bus: M.bus.length, cross: M.cross.length, isl: M.isl.length, pit: M.pit.length };
   for (const k in dai) if (!Array.isArray(T.tat[k])) e('thiếu tat.' + k); else if (dai[k] !== null && T.tat[k].some(v => !(v >= 0 && v < dai[k]))) e('tat.' + k + ' vượt mảng cũ');
   for (const c of T.cua) if (!(c[1] >= M.sn.length && c[1] < nS) || Math.abs(Math.hypot(c[4], c[5]) - 1) > .01 || chu(c[2], c[3]) !== 2) e('cửa ' + JSON.stringify(c));
-  if (T.kd.some(k => k.cay)) e('kd.cay khác null: hàng cây sẽ trồng hai lần'); for (const p of T.poi) if (chu(p[0] / 100, p[1] / 100) !== 2) e('địa điểm ngoài vùng ' + p[2]); else if (NHAY(p[2], p[3])) e('điểm nhạy cảm ' + p[2]); for (const s of T.sn) if (NHAY(s)) e('biển nhạy cảm ' + s);
+  if (T.kd.some(k => k.cay)) e('kd.cay khác null: hàng cây sẽ trồng hai lần'); for (const p of T.poi) if (chu(p[0] / 100, p[1] / 100) !== 2) e('địa điểm ngoài vùng ' + p[2]); else if (NHAY(p[2], p[3])) e('điểm nhạy cảm ' + p[2]); for (const s of T.sn) if (NHAY(s)) e('biển nhạy cảm ' + s); for (const k of khoi.values()) for (const b of k.b) if (b[5] && NHAY(b[5])) e('tên nhà nhạy cảm ' + b[5]);
   let nb = 0, nt = 0;
   for (const k of khoi.values()) {
     const ten = k.i + '_' + k.j, X = k.i * K, Z = k.j * K, xa = p => p.some(q => q[0] < X - 400 || q[0] > X + K + 400 || q[1] < Z - 400 || q[1] > Z + K + 400);

@@ -14,6 +14,7 @@ const { buildStreet } = await import('../street.js');
 const { buildBuildings } = await import('../buildings.js');
 const { buildWires } = await import('../wires.js');
 const { elevAt } = await import('../ground.js');
+const { trongNhaChe } = await import('./moc/tuyen-ngam.js');
 const V = await import('./vat.js');
 const { Color } = await import('../three.js');
 void cay;
@@ -62,7 +63,7 @@ function denDuong(kq) {
     for (const e of R) {
       const k = { ...kq, den: [], cot: [], quang: [], vat: Object.fromEntries(ten.map(t => [t, []])) }; W.roads = [e]; V.denDuong(k); if (!k.den.length) continue;
       const cam = khongDen.filter(q => q[0].test(e.name)), cot = ten.flatMap(t => k.vat[t].map(c => ({ ...c, t }))), moi = [];
-      const bo = c => cam.some(q => Math.hypot(c.x - q[1], c.z - q[2]) < q[3]) || giu.some(g => { const d = xa(c, g); return Math.abs((c.y || 0) - (g.y || 0)) < 3 && (d < 9 || d < 18 && c.a !== undefined && g.a !== undefined && Math.cos(c.a - g.a) > .9); });
+      const bo = c => trongNhaChe(c.x, c.z) || cam.some(q => Math.hypot(c.x - q[1], c.z - q[2]) < q[3]) || giu.some(g => { const d = xa(c, g); return Math.abs((c.y || 0) - (g.y || 0)) < 3 && (d < 9 || d < 18 && c.a !== undefined && g.a !== undefined && Math.cos(c.a - g.a) > .9); });
       const tot = new Set(); for (const c of cot) if (!bo(c) && ![...tot].some(g => xa(c, g) < 9)) tot.add(c); const cua = (x, z) => cot.find(c => Math.hypot(c.x - x, c.z - z) < 3.2), nhan = (x, z) => tot.has(cua(x, z));
       for (const c of tot) { moi.push(c); const { t, ...v } = c; kq.vat[t].push(v); }
       for (const l of k.den) { const c = cua(l.x, l.z); if (c ? tot.has(c) : !bo(l)) { kq.den.push(l); if (!c) moi.push({ x: l.x, z: l.z, y: l.y }); } } // không có cột: đèn của khối bên, chỉ lấy phần sáng hắt sang

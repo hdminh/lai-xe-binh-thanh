@@ -25,17 +25,18 @@ import { fileURLToPath } from 'node:url';
 
 const TAY = fileURLToPath(import.meta.url), GOC = path.resolve(path.dirname(TAY), '../..');
 export const GON = path.join(GOC, 'data/q2');       // bản gọn
+export const BU = path.join(GOC, 'data/q1');        // phần bù cho trung tâm quận 1 (tai-q1.mjs), nối vào sau phần cũ
 const GOC_THO = path.join(GOC, 'data/new/q2');      // bản tải về
 const docJ = f => JSON.parse(fs.readFileSync(f, 'utf8'));
-const D7 = 1e7, nguyen = v => Math.round(v * D7);
+export const D7 = 1e7, nguyen = v => Math.round(v * D7);
 
 // ---------- hình ----------
-const goiHinh = g => { const o = []; let a = 0, b = 0; for (const p of g) { if (!p) { o.push(null); continue; } const x = nguyen(p.lat), y = nguyen(p.lon); o.push(x - a, y - b); a = x; b = y; } return o; };
+export const goiHinh = g => { const o = []; let a = 0, b = 0; for (const p of g) { if (!p) { o.push(null); continue; } const x = nguyen(p.lat), y = nguyen(p.lon); o.push(x - a, y - b); a = x; b = y; } return o; };
 const moHinh = h => { const o = []; let a = 0, b = 0; for (let i = 0; i < h.length; i++) { if (h[i] === null) { o.push(null); continue; } a += h[i]; b += h[++i]; o.push({ lat: a / D7, lon: b / D7 }); } return o; };
-const goiVong = r => { const o = []; let a = 0, b = 0; for (const p of r.slice(0, -1)) { const x = nguyen(p[0]), y = nguyen(p[1]); o.push(x - a, y - b); a = x; b = y; } return o; }; // vòng GeoJSON khép kín -> hở
+export const goiVong = r => { const o = []; let a = 0, b = 0; for (const p of r.slice(0, -1)) { const x = nguyen(p[0]), y = nguyen(p[1]); o.push(x - a, y - b); a = x; b = y; } return o; }; // vòng GeoJSON khép kín -> hở
 const moVong = h => { const o = []; let a = 0, b = 0; for (let i = 0; i < h.length; i += 2) { a += h[i]; b += h[i + 1]; o.push([a / D7, b / D7]); } o.push(o[0].slice()); return o; };
-const hieu = L => L.map((v, i) => i ? v - L[i - 1] : v), tong = L => { let s = 0; return L.map(v => s += v); };
-const goiMa = s => Buffer.from(s.replace(/-/g, ''), 'hex').toString('base64url'), moMa = s => { const h = Buffer.from(s, 'base64url').toString('hex'); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-'); };
+export const hieu = L => L.map((v, i) => i ? v - L[i - 1] : v), tong = L => { let s = 0; return L.map(v => s += v); };
+export const goiMa = s => Buffer.from(s.replace(/-/g, ''), 'hex').toString('base64url'), moMa = s => { const h = Buffer.from(s, 'base64url').toString('hex'); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-'); };
 
 // ---------- lưới 2023: khung và thông số của bản gốc ----------
 const LW = 7850, LH = 6050, NG_LUOI = 'Google Open Buildings 2.5D Temporal v1, 2023-06-30, CC BY 4.0';
@@ -51,6 +52,7 @@ function docLuoi() {
     for (let j = 0; j < cao; j++) v.copy(ra, (y0 + j) * LW + x0, j * w, j * w + w);
     luoi[t] = ra;
   }
+  const g = path.join(BU, 'luoi.bin.gz'); if (fs.existsSync(g)) { const b = zlib.gunzipSync(fs.readFileSync(g)), n = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + n).toString()); ['height', 'presence'].forEach((t, k) => { for (let j = 0; j < h.h; j++) b.copy(luoi[t], (h.y0 + j) * LW + h.x0, 4 + n + (k * h.h + j) * h.w, 4 + n + (k * h.h + j + 1) * h.w); }); }
   return luoi;
 }
 
@@ -59,7 +61,7 @@ const NHO = new Map();
 export function docTho(ten) {
   if (/^(height|presence)2023-rong\.bin$/.test(ten)) return docLuoi()[ten.split('2023')[0]];
   if (/^(height|presence)2023-rong\.json$/.test(ten)) return { w: LW, h: LH, step: ten[0] === 'h' ? .4 : .005 };
-  const j = f => { if (!NHO.has(f)) NHO.set(f, docJ(path.join(GON, f))); return NHO.get(f); }, G = ['OpenStreetMap', 'Microsoft ML Buildings', 'Google Open Buildings'];
+  const bu = f => { const g = path.join(BU, f); return fs.existsSync(g) ? docJ(g) : null; }, j = f => { if (!NHO.has(f)) { let d = docJ(path.join(GON, f)); const b = { 'osm-vanh.json': 'osm.json', 'nha.json': 'nha.json', 'nha-phan.json': 'nha-phan.json', 'dia-diem.json': 'dia-diem.json' }[f], q = b && bu(b); if (q) d = Array.isArray(d) ? d.concat(q) : { ...d, v: d.v.concat(q.v) }; NHO.set(f, d); } return NHO.get(f); }, G = ['OpenStreetMap', 'Microsoft ML Buildings', 'Google Open Buildings'];
   if (/^osm/.test(ten)) return { elements: j(ten).map(e => {
     if (e[0] === 'n') return { type: 'node', id: e[1], lat: e[2] / D7, lon: e[3] / D7, tags: e[4] };
     if (e[0] === 'w') { const o = { type: 'way', id: e[1], geometry: moHinh(e[2]), tags: e[4] }; if (e[3]) o.nodes = tong(e[3]); return o; }
@@ -74,8 +76,8 @@ export function docTho(ten) {
 }
 
 // ---------- gói ----------
-const THE = /^(name|highway|bridge(:name)?|tunnel(:name)?|layer|lanes(:.*)?|turn:lanes.*|width|oneway(:.*)?|junction|access|vehicle|motorcar(:lanes)?|motor_vehicle(:lanes)?|motorcycle(:lanes)?|moped|maxheight|maxspeed|surface|footway|crossing(:markings)?|traffic_signals(:direction)?|construction|proposed|service|area|covered|level|sidewalk|lit|motorroad|cycleway|building(:part|:levels|:material|:colour)?|height|min_height|roof:(shape|levels|height|colour)|natural|water|waterway|wetland|landuse|leisure|sport|genus|species|leaf_type|barrier|amenity|shop|tourism|office|industrial|railway|man_made|power|place|public_transport|residential|religion|historic|military|type|ref)$/;
-const DUNG = /^(highway|building|building:part|natural|water|waterway|wetland|landuse|leisure|amenity|shop|tourism|office|barrier|railway|man_made|power|bridge|construction|historic|place|sport|area)$/; // đối tượng phải có ít nhất một thẻ này
+export const THE = /^(name|highway|bridge(:name)?|tunnel(:name)?|layer|lanes(:.*)?|turn:lanes.*|width|oneway(:.*)?|junction|access|vehicle|motorcar(:lanes)?|motor_vehicle(:lanes)?|motorcycle(:lanes)?|moped|maxheight|maxspeed|surface|footway|crossing(:markings)?|traffic_signals(:direction)?|construction|proposed|service|area|covered|level|sidewalk|lit|motorroad|cycleway|building(:part|:levels|:material|:colour)?|height|min_height|roof:(shape|levels|height|colour)|natural|water|waterway|wetland|landuse|leisure|sport|genus|species|leaf_type|barrier|amenity|shop|tourism|office|industrial|railway|man_made|power|place|public_transport|residential|religion|historic|military|type|ref)$/;
+export const DUNG = /^(highway|building|building:part|natural|water|waterway|wetland|landuse|leisure|amenity|shop|tourism|office|barrier|railway|man_made|power|bridge|construction|historic|place|sport|area)$/; // đối tượng phải có ít nhất một thẻ này
 const LIEN_HE = /(?:\+84|\b0)[\s.-]?\d{2,4}[\s.-]?\d{3}[\s.-]?\d{3,4}\b|\b1[89]00[\s.-]?\d{2,4}|@|https?:|www\.|\b[\w-]+\.(com|vn|net|org)\b/i;
 const ghiDong = (f, L, dau = '[', cuoi = ']') => { const s = dau + '\n' + L.map(v => JSON.stringify(v)).join(',\n') + '\n' + cuoi + '\n'; fs.writeFileSync(path.join(GON, f), s); console.log(f.padEnd(18), String(L.length).padStart(7), 'dòng', (Buffer.byteLength(s) / 1e6).toFixed(2), 'MB'); };
 

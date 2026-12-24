@@ -1,6 +1,10 @@
 {
- "ghichu": "Sửa tay cho tools/q2/nha.mjs. bo: mã OSM, mã Overture hoặc vòng [[x,z]...] (bỏ nhà có tâm trong vòng). cat: vòng cắt bớt nhà lấn vào (giải toả một phần). Ba vòng cuối của bo: dải nhà bắc Lương Định Của, giữa hai chiều Lương Định Của, góc tây nam nút An Phú. Vòng thứ ba từ cuối của bo và vòng của cat: dải nhà bắc Lương Định Của, Nguyễn Hoàng tới Mai Chí Thọ, đã đập để mở đường (ảnh Tuổi Trẻ 14/12/2026); sâu 37 m suy từ diện tích thu hồi công bố 22.012 m2. sua: {mã: {h, t, kn}}. them: [{id, p, h, t, kn, ten}]. khung: [{p}] nhà trong vòng thành kiểu 14. Các khung dưới đây đo trên ảnh vệ tinh Esri (z18-19): hai lô móng cột bỏ dở cạnh Lương Định Của (id khung-ldc, chia hàng 14,5 m là ước lượng) và dự án bỏ dở ven rạch Giồng Ông Tố (khung-bk). Chiều cao 3,5 và 7 m là ước lượng theo bóng đổ. bon: [x, z, bán kính, cao] bồn dầu Cát Lái chưa có trong moc-cat-lai.json, dò trên lưới 2023 (khu này ảnh vệ tinh bị mây che), tự nhường khi gói mốc có vòng trùng. Toà mái trắng Global City (gc-1, gc-2) đo trên ảnh Esri. tai: [x, z, 'bo' | 'giu' | kiểu] sửa theo điểm nằm trong hình bao, cho nhà không có mã OSM; phân loại bằng mắt trên ảnh Esri (12/2026): 'bo' là đất trống, sân bóng, bãi bê tông; 'giu' là hình bao máy vẽ không có trên lưới 2023 nhưng ảnh có mái thật.",
+ "ghichu": "Lô Saigon Centre 3 (vòng đầu của bo, sc3-*): đất trống chờ xây (báo 10/2026), chỉ có bãi xe, mái che thấp; hình bao OSM w1320120473, w1247781792, mái theo lưới cao 2023. Sửa tay cho tools/q2/nha.mjs. bo: mã OSM, mã Overture hoặc vòng [[x,z]...] (bỏ nhà có tâm trong vòng). cat: vòng cắt bớt nhà lấn vào (giải toả một phần). Ba vòng cuối của bo: dải nhà bắc Lương Định Của, giữa hai chiều Lương Định Của, góc tây nam nút An Phú. Vòng thứ ba từ cuối của bo và vòng của cat: dải nhà bắc Lương Định Của, Nguyễn Hoàng tới Mai Chí Thọ, đã đập để mở đường (ảnh Tuổi Trẻ 14/12/2026); sâu 37 m suy từ diện tích thu hồi công bố 22.012 m2. sua: {mã: {h, t, kn}}. them: [{id, p, h, t, kn, ten}]. khung: [{p}] nhà trong vòng thành kiểu 14. Các khung dưới đây đo trên ảnh vệ tinh Esri (z18-19): hai lô móng cột bỏ dở cạnh Lương Định Của (id khung-ldc, chia hàng 14,5 m là ước lượng) và dự án bỏ dở ven rạch Giồng Ông Tố (khung-bk). Chiều cao 3,5 và 7 m là ước lượng theo bóng đổ. bon: [x, z, bán kính, cao] bồn dầu Cát Lái chưa có trong moc-cat-lai.json, dò trên lưới 2023 (khu này ảnh vệ tinh bị mây che), tự nhường khi gói mốc có vòng trùng. Toà mái trắng Global City (gc-1, gc-2) đo trên ảnh Esri. tai: [x, z, 'bo' | 'giu' | kiểu] sửa theo điểm nằm trong hình bao, cho nhà không có mã OSM; phân loại bằng mắt trên ảnh Esri (12/2026): 'bo' là đất trống, sân bóng, bãi bê tông; 'giu' là hình bao máy vẽ không có trên lưới 2023 nhưng ảnh có mái thật.",
  "bo": [
+    "w165520768",
+    [[-1747.1, 3307.5], [-1716.1, 3377.8], [-1709.2, 3380.3], [-1613.5, 3339.8], [-1610.9, 3333.3], [-1640.7, 3264]],
+    [[-1660.8, 2884.0], [-1138.1, 3370.4], [-1157.4, 3391.2], [-1680.1, 2904.8]],
+    [[-1896, 3465], [-1780, 3460.5], [-1672, 3476], [-1672, 3496], [-1700, 3501], [-1800, 3494], [-1896, 3490]],
   [
    [2037,1303],
    [2092,1272],
@@ -57,6 +61,10 @@
   }
  },
  "them": [
+    {"id": "jw-marriott-de", "p": [[-1788.1, 2356.8], [-1776.6, 2367.4], [-1761.8, 2368.6], [-1756.6, 2370.4], [-1751.3, 2373.8], [-1748.2, 2376.4], [-1744.9, 2379.4], [-1741.5, 2384.2], [-1739.3, 2388.4], [-1735.1, 2406.5], [-1706.7, 2432.5], [-1690.1, 2429.8], [-1673.2, 2367.3], [-1687.2, 2354.3], [-1681.4, 2348], [-1662.4, 2327.1], [-1690.1, 2302.2], [-1717.4, 2332.3], [-1743.8, 2308.8]], "h": 16, "t": 3},
+    {"id": "sc3-giu-xe", "p": [[-1680, 3306.6], [-1686.7, 3290.7], [-1642.2, 3271.3], [-1634.4, 3268.1], [-1622.5, 3295], [-1663.9, 3313.3]], "h": 7, "t": 13},
+    {"id": "sc3-mai-1", "p": [[-1701.6, 3343.6], [-1670.3, 3330.3], [-1680.4, 3306.4], [-1711.7, 3319.7]], "h": 7.5, "t": 13},
+    {"id": "sc3-mai-2", "p": [[-1695.0, 3364.4], [-1660.0, 3349.6], [-1665.0, 3337.6], [-1700.0, 3352.4]], "h": 5, "t": 13},
   {
    "id": "khung-ldc1-0",
    "p": [
