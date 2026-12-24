@@ -26,7 +26,7 @@ export async function lap(ctx) {
     key(e, xuong) { if (ctx.grab) { if (xuong) ctx.grab(e); return true; } return !!ctx.hud?.key(e, xuong); },
     input(go) { ctx.hud?.input(go); }, eye: () => ctx.menu?.view() || null, cine: (dt, cam, cv) => !!ctx.menu?.cine(dt, cam, cv), still: () => !!ctx.menu?.still(),
     use() { if (gta.lock <= 0 && !ctx.hud?.cat) ctx.hints.E?.run(); },
-    xeKey() { if (gta.lock > 0 || P.kd > 0 || P.inn || P.swim || ctx.busy()) return; if (!P.K.foot) { ctx.xe ? ctx.xe.out() : gta.toggle(); return; } ctx.hints.F ? ctx.hints.F.run() : gta.toggle(); },
+    xeKey() { if (gta.lock > 0 || P.kd > 0 || P.swim || ctx.busy()) return; if (P.inn) { if (P.inn.out) ctx.hints.F?.run(); return; } /* tren tau metro: ngoi, dung day */ if (!P.K.foot) { ctx.xe ? ctx.xe.out() : gta.toggle(); return; } ctx.hints.F ? ctx.hints.F.run() : gta.toggle(); },
     viec() { if (gta.lock > 0 || P.inn) return; if (gta.m) { const t = performance.now(); if (t - (gta.qt || 0) < 2500) gta.fail('Đã bỏ nhiệm vụ'); else { gta.qt = t; ctx.ui.toast('Nhấn G lần nữa để bỏ nhiệm vụ', 'info'); } } else if (ctx.jobs) ctx.jobs.work(); else G.m ? G.cancel() : G.offer(P); },
     coi() { if (P.K.foot) return; if ((P.K.cop || P.kind === 'amb') && ctx.xe) ctx.xe.siren(); else ctx.horn(); },
     marks() { const a = gta.marks(); for (const m of mods) if (m.marks) a.push(...(goi(m, 'marks') || [])); return a; },
