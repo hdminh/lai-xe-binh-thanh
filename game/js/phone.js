@@ -26,7 +26,7 @@ const CSS = `#ph{position:absolute;right:var(--r);bottom:14px;width:min(300px,92
 #ph .nut{display:block;width:100%;min-height:46px;margin:8px 0;padding:0 14px;border-radius:12px;background:#b0481f;color:#fff8ea;text-align:center;font-weight:800}#ph .nut.phu{background:#e0d2b8;color:#4b3b2a}#ph .nut.on{box-shadow:0 0 0 3px #e3b53a}
 #ph .vs{display:flex;align-items:center;justify-content:space-between;margin:7px 0;padding:9px 13px;border-radius:7px;background:repeating-linear-gradient(115deg,#0000 0 7px,#c8881c1c 7px 8px),#fdeebf;border:1.5px dashed #c48a2a}#ph .vs b{font:400 25px/1.15 Anton,sans-serif;letter-spacing:.11em;color:#a82c1c}#ph .vs small{font-size:11px;font-weight:600;color:#7a5a1e;text-align:right}
 #ph input{width:100%;height:50px;margin:10px 0 2px;padding:0 14px;border:2px solid #c7b697;border-radius:12px;background:#fffaf0;font:800 19px "Be Vietnam Pro",sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#2a2420;user-select:text;-webkit-user-select:text;outline:0}#ph input:focus{border-color:#b0481f}
-#phb{position:absolute;right:var(--r);bottom:calc(var(--b) + 190px);z-index:3}#hud.phone :is(#sp,#names,#tc){visibility:hidden}
+#phb{position:absolute;right:var(--r);bottom:calc(var(--b) + 190px);z-index:3}#hud.phone :is(#sp,#names,#tc,#pg){visibility:hidden}
 @media (max-height:480px){#ph .dh{font-size:34px;margin-top:0}#ph .ng{margin:0 0 8px}#ph .lu{grid-template-columns:repeat(4,1fr);gap:8px 2px}#ph .lu button{min-height:66px;font-size:11px;gap:3px}#ph .lu .ic{width:44px;height:44px;border-radius:13px}}
 @media (pointer:coarse) and (orientation:portrait){#hud.phone #hB{visibility:hidden}}@media (prefers-reduced-motion:reduce){#ph{transition:none}}`;
 // hinh nen: chieu do nang, nha pho, toa cao tang, day dien

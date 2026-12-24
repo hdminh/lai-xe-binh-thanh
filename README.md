@@ -16,8 +16,12 @@ Tên và nhãn hiệu trên bảng hiệu thuộc về chủ sở hữu, dự á
 | F | lên xe, xuống xe, lấy xe trên đường |
 | Space | thắng gấp, nhảy khi đi bộ |
 | E | nhận nhiệm vụ, cuốc xe, vào cửa |
-| M / C / R | bản đồ / đổi góc nhìn / đưa xe về đường |
-| H, Q, X, L | còi, xi nhan trái, phải, đèn |
+| Chuột trái / chuột phải | đánh, bắn / đỡ đòn, ngắm |
+| Q | đổi vũ khí |
+| P / M | điện thoại / bản đồ |
+| C / R | đổi góc nhìn / đưa xe về đường |
+| H, Z, X, L | còi, xi nhan trái, phải, đèn |
+| V | bật tắt bảng phím ở góc màn hình |
 
 Điện thoại có nút cảm ứng trên màn hình. Danh sách đủ nằm ở mục Điều khiển trong game. Thêm `?q2=0` vào địa chỉ để chơi riêng phần Bình Thạnh.
 
