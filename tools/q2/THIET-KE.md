@@ -22,11 +22,12 @@ Tính ở `tools/q2/vung.mjs` (chạy trực tiếp để in bảng kiểm, impo
 - Vùng chơi thò theo các cầu Rạch Chiếc, Nam Lý, Xây Dựng, Bà Cua, Phú Mỹ đủ để qua cầu rồi quay đầu. Chỗ đường xe cắt mép ngoài nằm trong `CUA_RA`.
 
 ## 3. Dữ liệu
-**Dựng lại**: `node tools/q2/build.mjs` (5 tới 10 phút, không cần mạng) chạy `xa.mjs --moc`, `duong`, `nen`, `nha`, `xa`, `xuat`, `kiem`, dừng ngay khi một bước hỏng. `--tu=nha` chạy từ một bước, `--chi=xuat,kiem` chỉ chạy các bước đó, `--ra=<thư mục>` ghi bộ dữ liệu ra chỗ khác để thử. Kết quả giữa chừng nằm ở `tools/.tam/q2/`; `Q2_TAM=<thư mục>` đổi chỗ này cho `duong`, `kiem-duong`, `nen` khi thử. Cùng đầu vào thì ra giống từng byte, cuối lần chạy in dấu md5 của cả bộ. Không sửa tay file trong `game/data/q2/`.
+**Dựng lại**: `node tools/q2/build.mjs` (5 tới 10 phút, không cần mạng) chạy `duong`, `nen`, `nha`, `xa`, `xuat`, `kiem`, dừng ngay khi một bước hỏng. `--tu=nha` chạy từ một bước, `--chi=xuat,kiem` chỉ chạy các bước đó, `--ra=<thư mục>` ghi bộ dữ liệu ra chỗ khác để thử. Kết quả giữa chừng nằm ở `tools/.tam/q2/`; `Q2_TAM=<thư mục>` đổi chỗ này cho `duong`, `kiem-duong`, `nen` khi thử. Cùng đầu vào thì ra giống từng byte, cuối lần chạy in dấu md5 của cả bộ. Không sửa tay file trong `game/data/q2/`.
+- Máy ít RAM: đặt `Q2_LUONG=3` để `nen.mjs` mở ít luồng phụ hơn (mặc định tới 12), kết quả không đổi.
 
 | Đổi gì | Chạy lại từ |
 |---|---|
-| `game/data/*.json` của lõi, `sua-duong.json`, `moc-cau.json`, `game/js/q2/xa-thap.js` | cả chuỗi |
+| `game/data/*.json` của lõi, `sua-duong.json`, `moc-cau.json` | cả chuỗi |
 | `sua-nen.json`, `moc-*.json` khác | `--tu=nen` |
 | `sua-nha.json` | `--tu=nha` |
 | bảng ga trong `game/js/q2/moc/ga.js` | `--chi=xuat,kiem` |
@@ -90,7 +91,7 @@ Vòng và tuyến nén như của lõi: số nguyên cm, cặp đầu tuyệt đ
 ### 3.3 `xa.json` + `xa.bin` (cảnh xa)
 - `xa.json`: `{ v:1, dem:50, mau, nuoc, khoi:[{ i, j, n:0|1, o, c, cay?, lk?, l, w, g, u, c2, a }], duong:[[rộng dm, cờ, tuyến, cao?]...], ngoai:{ l, w } }`. Đa giác tính bằng dm. `n:0` là phần trong vùng (ẩn khi khối chi tiết hiện), `n:1` là vành ngoài khoảng 1,5 km (luôn hiện). `o, c`: hộp nhà từ thứ `o`, `c` cái. `duong` chỉ gồm đường ngoài vùng chơi: cờ bit 0 có đèn, bit 1 là cầu.
 - `xa.bin`: N hộp nhà x 14 byte xếp theo cột byte (byte 0 của N hộp, rồi byte 1...), little-endian: u16 cx, cz cm (từ góc khối lùi 50 m), u16 dài, rộng cm, u8 góc (x π/256), u16 cao dm, u8 chân m, u8 màu tường, u8 màu mái | kiểu mái << 5. Tiếp theo là lưới cây mỗi khối 24 x 24 ô 20 m, 2 byte một ô.
-- Tháp quận 1 nhìn từ Thủ Thiêm dựng tay ở `game/js/q2/xa-thap.js`, không nằm trong `xa.bin`.
+- Tháp quận 1 nhìn từ Thủ Thiêm là bản xa của các mốc `moc/q1-*.js`, không nằm trong `xa.bin`.
 - Lưới chiều cao 2023 bão hoà ở khoảng 95 m: toà có trong `cao-that.json` (`tai-thap.mjs`, có nguồn từng toà) thì lấy `h` ở đó trước mọi nguồn khác.
 
 ### 3.4 `moc.json`
@@ -98,12 +99,22 @@ Vòng và tuyến nén như của lõi: số nguyên cm, cặp đầu tuyệt đ
 
 ## 4. Mã trong game (`game/js/q2/`)
 - `khoi.js` quản lý khối. `ctx.khoi`: `cho(x, z, r = 250, hien)` trả Promise khi mọi khối trong bán kính đã có va chạm và raster (`hien`: đã vẽ xong, kể cả mốc); `sanSang(x, z)`; `ghim(x, z, r)`, `boGhim()`; `khiNap(fn)`, `khiGo(fn)`; `daHien(i, j)`. Người chơi xa hơn tầm nạp thì đứng chờ, không rơi.
-- `tho.js` worker; `vat.js` raster, đèn, cây hàng, bờ, container, ảnh đèn đêm; `nha2.js` kiểu nhà 10 tới 14; `mat-dung-*.js` hoạ tiết mặt đứng; `cay.js` cây cỏ; `xa.js`, `xa-thap.js` cảnh xa; `ham.js` lòng hầm sông Sài Gòn; `ve-ban-do.js`, `ban-do-lon.js` bản đồ.
+- `tho.js` worker; `vat.js` raster, đèn, cây hàng, bờ, container, ảnh đèn đêm; `nha2.js` kiểu nhà 10 tới 14; `mat-dung-*.js` hoạ tiết mặt đứng; `cay.js` cây cỏ; `xa.js` cảnh xa; `ham.js` lòng hầm sông Sài Gòn; `ve-ban-do.js`, `ban-do-lon.js` bản đồ.
 - **File chạy trong worker phải `import` từ `'../three.js'`**, không dùng `'three'`: worker không có import map.
 - **Mốc** `moc/*.js` (danh sách gói ở `moc/index.js`): mảng `{ id, x, z, r, xa(K), gan(K) }`. `K = { THREE, GB, obox, fillPoly, lin, hash, W, U, elevAt, surf, mat }`. `xa` trả vật nhẹ luôn có trong cảnh. `gan` trả `{ o, rails:[[x0,z0,x1,z1,y0,y1]...], cot:[[x,z,r,yTren]...], den:[[x,z,bán kính,[r,g,b],cao chân]...] }`, có thể là hàm sinh: đặt `yield* nghi()` (`moc/nghi.js`) giữa các phần nặng, bước nào quá 2,2 ms thì nhường sang khung sau; ai gọi thẳng `gan` phải chạy `next()` tới hết. Vật liệu khai báo ở đầu module, không tạo trong lúc chơi. Bản gần hiện khi ống kính vào trong `max(r, 300) + 260` m, cất khi xa thêm 200 m, gỡ hẳn khi xa thêm 450 m; hỏi `m.on?.hien` để biết bản gần đang hiện.
 - Biển hiệu: ảnh biển có 516 ô tên, cấp theo khối đang nạp, khối gỡ thì trả ô; hết ô thì tạm dùng bảng chung (đếm ở `khoi.dl.hetBien`).
 - `thap-bang.js`: trường `don` của từng tháp là khoảng cột mái đón cách tường (m, mặc định 3,4); đường sát tháp đổi thì soi lại.
 - Metro: cầu cạn từ x > 1345 do `moc/ga.js` vẽ (`METRO_TU`), lõi vẽ tới đúng mặt cắt đó; đổi số này phải đổi `buildMetro` trong ground.js. Tàu, lịch chạy, toa dùng chung `tau.js`; ba ga quận 2 ghi vào `STA` bằng `dangKyGa(STA, W)`, gọi trước `new Traffic`. `STA[id].ben` là bên mở cửa tàu (1 = trái, ga An Phú có ke giữa), `veCua` là hàm ga tự vẽ cửa chắn, `W.q2.hetRay` là chỗ tàu chạy tới rồi dừng.
+- Metro ngầm (Bến Thành, Nhà hát Thành phố, Ba Son): số liệu thuần ở `moc/tuyen-ngam.js` (bảng tim ray `BANG`, trắc dọc `P1`, `P2`, `yRay(c, k)`, ba ga `GA_NGAM` với sàn, thang, cổng, lối, vật chặn); hình ở `moc/ga-ngam.js` (khung ga, cửa chắn ke, lòng hầm, dốc Ba Son), nội thất từng ga ở `ga-ngam-bt.js`, `ga-ngam-nh.js`, `ga-ngam-bs.js`, quy ước ghi đầu `ga-ngam.js`. Chỗ khoét đất ở miệng thang: `moc-q1-metro.json` (khoá `khoet`), đổi vị trí lối trong `tuyen-ngam.js` thì sửa tay tệp này cho khớp (vòng `khoet`, `xoa`, `khongCay` tính từ `e.ho`, `e.hw` của từng lối trong `GA_NGAM`) rồi chạy `--tu=nen`.
+- Ruột ga Bến Thành (`moc/ga-ngam-bt.js`): sàn, trần, vách, cột chung một vật liệu `MBT`, hoạ tiết và hàng đèn âm vẽ trong shader theo toạ độ (s, t) của ga (`khu()` chia vùng trần, `cho()` chỗ đặt đèn, sàn soi lại đúng các đèn đó), nên đổi vùng trần thì sửa `khu()`, không thêm hình. Bảng giờ tàu và kim đồng hồ chạy qua `G.nhip`. Vị trí ô thông tầng, cột ke, quầy, máy bán vé, tranh gốm, cột bốn mùa hoa, chữ trên hộp đèn là ước lượng. `loi()` dựng nhà che lối 1, mái vòm xanh (ảnh 4/9/2026), nhà thông gió; lối 2, 3, 6 và mái giếng trời ở `q1-benthanh.js`; vòm sen nhìn từ dưới nằm sát dưới lớp mái đó, đổi cao mái thì đổi `Y` trong `gieng()`.
+  - `buildMetro` bỏ đoạn cầu phẳng cũ phía z > 1438 (c = 2712), dốc 35 phần nghìn và miệng hầm do mốc `metro-doc` vẽ; đất dưới máng khoét bằng `khoetLuoi` trong `ground.js` (`HO_MANG`), nhà "mái che" của lõi bị tắt trong `moTho`.
+  - Ruột ga Nhà hát (`ga-ngam-nh.js`) và Ba Son (`ga-ngam-bs.js`) dựng bằng đồ chung ở `moc/ga-ngam-do.js`: vật liệu `GAM` tự tính sáng (gạch, đá, nhôm sọc, trần tấm; sàn soi lại đèn trần theo vùng `VUNG`, nên đổi chỗ khe đèn thì sửa cả công thức trong đó), lớp `Xay` xây theo khung ga (s, t), biển `bienGa`, `bienKe`, `bienTuyen` (trùng nội dung thì dùng chung một ảnh), nhà che phố `nhaChe2`. Tên bảng chữ của hai ga mang đầu `mnh-`, `mbs-`, `mga-`; đặt tên thì soát trùng với gói khác, trùng là đè nhau không báo.
+  - Miệng thang và vật xung quanh, đều ở `tuyen-ngam.js`: `chanLoi` bỏ đoạn tường của mốc khác cắt ngang lòng thang (`player.js` gọi), `chanXe` thanh chỉ chặn xe ở miệng 12 lối, `khoetVien(R)` cắt mặt lát của mốc cho chừa miệng thang (mốc nào lát đá ngang qua lối ga phải gọi), `trongNhaChe` để `khoi.js` bỏ xe máy, ghế tự sinh rơi vào lòng thang, `duoiMai` chỗ không có mưa. Khung kính lối 2, 3, 6 Bến Thành là `nhaKinh` trong `ga-ngam-do.js`.
+  - Máy quay trong ga đi qua `luiMay` (tránh cột, quầy, bảng, thành thang, cửa chắn). Hàm hỏi mặt nền (`ground`) không được đổi trạng thái trong ga: xe tuần tra cũng hỏi hàm này.
+  - Thềm hai bậc trước nhà che đi được nhờ các dải ngang trong `e.them` (`sanDi`), để dải dọc thì hai đầu loang ra vỉa hè. Lối 4 Nhà hát là giếng thang hở trước Union Square; lối 4, 5 Ba Son chưa rõ mở nên chỉ có cột biển trên phố và cửa kính khép dưới sảnh. Bậc chân, quầy vé chặn đường đi khai bằng `khoiCan` trong `tuyen-ngam.js`.
+  - `tau.js`: `r.C` lý trình, `r.H` cao độ từng điểm; `phu(k, n)` chuyến n đỗ ke nào ở Bến Thành, `noi(n)` chuyến về đổi đầu thành chuyến đi nào. `d.p` là số hiệu ke (0: ke 2, 1: ke 1), `STA[id].veCua(c0, c1)` theo số hiệu ke.
+  - Người chơi đi bộ thật xuống ga: `dilai.js` (`nhipNgam`, `P.inn = innNg` khi y < -1,2), sàn `sanNgam`, vách `vachNgam`, ống kính `trongNgam`; vé ở `this.ve`.
+  - Ánh sáng: `doHam` dùng chung với hầm xe, mỗi đoạn thêm `uHamT` (cao, sáng, sát miệng); dưới đất `uWet` = 0 và `uNight` = 1 qua hai macro cuối FPQ. Ở sâu thì `ham.js` cho ống kính chỉ vẽ lớp 1, nên vật thêm dưới đất phải `layers.enable(1)`.
 - Cầu, hầm có mốc tự dựng thì khai ở cuối `moc/cau.js`: `KHONG_TRU` (lõi không cắm trụ), `KHONG_DEN` (khối không đặt cột đèn), `HAM` (dốc hầm sông).
 - Cột đèn (`denDuong` trong vat.js) đứng ở dải phân cách hoặc vỉa hè theo `kd.den`; chỗ dải ngăn đã phá thì dời ra vỉa hè ngoài cùng bên phải.
 - Đèn đêm có hai ảnh: `uLamp` cuộn theo người chơi là của lõi, `uLampQ` lặp mỗi 1920 m là của khối. Muốn thêm đèn ở quận 2 thì trả `den` từ mốc, đừng ghi thẳng vào `uLampQ`.
@@ -140,6 +151,12 @@ Sửa đường xong chạy `node tools/q2/kiem-duong.mjs` (liên thông, giao c
 **Cố ý không dựng** (chưa có tới 12/2026): tháp Empire 88, tháp 99 tầng, nhà hát opera, Palace Residence, tháp Khát Vọng, sân Rạch Chiếc mới, cầu Cát Lái, Phú Mỹ 2, Thủ Thiêm 3 và 4. Cầu Phú Hữu có thật nhưng nằm ngoài vùng chơi.
 
 **Là suy ra, chưa có số công bố**: hình dốc và cao độ giữa nhịp của phần lớn cầu; bề rộng từng làn trong hầm; cao độ cầu Phú Mỹ ở tháp; số sàn các toà đang xây (Narra, Opusk, Midtown); chiều cao toà ghi `nguonH` là W*, T, Q, E trong `cong-trinh.json`; mặt đứng phía không có ảnh của các mốc; chiều cao cẩu, container, bồn dầu ở Cát Lái; cột đèn cầu Thủ Thiêm (theo ảnh 2008 tới 2010); hướng, màu nước, kiểu bờ ở chỗ không ghi trong `bo`.
+- Quận 1, `sua-nen.json` mục `sau`: `s` lát ngang vỉa hè (.16, thay cả dải phân cách nằm trong vòng; đường đi bộ dạng vùng trong OSM cũng thành `s`), `r` nhựa thêm vào khoảng trống, `rr` nhựa phẳng bỏ luôn vỉa hè, đảo, dải phân cách. `boOsm`, `boRao` bỏ hồ, vườn, rào mà mốc tự dựng lại.
+- `moc-*.json`: `khoet` là vòng khoét nền (miệng cầu thang ga, hồ sâu). `sua-duong.json`: `vach` thêm, `boVach` bỏ vạch qua đường; `boFb` bỏ cả cầu bộ hành lẫn bậc thang.
+- `KHONG_TRU` trong `moc/cau.js`: phần tử thứ năm bằng 1 thì `ground.js` bỏ luôn gờ và lan can mép cầu ở đoạn đó.
+- `duong.mjs` nhớ kết quả mặt đường ở `tools/.tam/q2/mat-duong.json`: hình đường, dữ liệu nhà và mã không đổi thì dùng lại, đỡ hơn một phút.
+- `khu.mjs` kiểu khu `Q` (trung tâm quận 1): khoảng trống giữa nhà là sân lát, không phải cỏ.
+- Chụp ảnh thử: phải dời người chơi tới nơi (`P.x`, `P.z`) rồi chờ khoảng 250 khung thì bản gần mới hiện; chỉ dời máy quay thì thấy bản xa.
 
 ## 7. Phần chơi
 - **Chỉ thêm cuối, không chen**: `PLACES` (Bình Thạnh) và `PLACES2` (quận 2, nối sau), `MISSIONS`, `RACES` (cuộc số 3 là cuộc đặc biệt, năm cuộc đầu mở quà). Điểm và nhiệm vụ quận 2 chỉ thêm khi có `W.q2`. Mã điểm xe ôm nằm trong ván lưu: nơi của Bình Thạnh là `om` + số thứ tự, nơi của quận 2 là `q2-` + số thứ tự đếm riêng trong phần quận 2 (bigmap.js chia bằng `cuaLoi`), nên thêm nơi ở Bình Thạnh không làm lệch mã quận 2.

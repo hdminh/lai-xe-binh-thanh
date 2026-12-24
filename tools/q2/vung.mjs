@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ClipperLib from 'clipper-lib';
-import { docTho, GON } from './tho.mjs';
+import { docTho, GON, BU } from './tho.mjs';
 
 const TAY = fileURLToPath(import.meta.url), GOC = path.resolve(path.dirname(TAY), '../..');
 const CU = path.join(GOC, 'game/data');
@@ -29,15 +29,15 @@ export const un = a => { const o = []; let x = 0, z = 0; for (let i = 0; i < a.l
 export const THE = (META.the || []).map(r => [un(r)]); // hình lõi thật (W.the, WORLD trong tools/build.mjs)
 export const W_CU = META.cu || META.b;                // khung phường cũ (inCu)
 
-// ---------- dải nối quận 1 và quận 4 (vẽ tay theo tim đường và mép khối nhà) ----------
-// Theo chiều: mép tây khung phường cũ (W_CU) -> hai bên Lê Duẩn tới ngã tư Tôn Đức Thắng -> sau dãy nhà Tôn Đức Thắng ->
-// sau Vietcombank Tower, Times Square, Bitexco -> đầu Hàm Nghi -> Võ Văn Kiệt tới quá cầu Calmette ->
-// qua rạch Bến Nghé -> dải Bến Vân Đồn quận 4 -> chân cầu Khánh Hội -> ra sông -> mép nam hộp lõi.
+// ---------- trung tâm quận 1 và dải bờ quận 4 (vẽ tay theo tim đường, lấy dư một dãy nhà phía ngoài) ----------
+// Theo chiều: mép tây khung phường cũ (W_CU) -> phía bắc Nguyễn Thị Minh Khai từ Thảo Cầm Viên tới Cách Mạng Tháng Tám ->
+// Cách Mạng Tháng Tám về ngã sáu Phù Đổng -> Nguyễn Trãi -> Cống Quỳnh -> Trần Hưng Đạo -> Nguyễn Thái Học -> Võ Văn Kiệt ->
+// qua rạch Bến Nghé ở cầu Ông Lãnh -> dải Bến Vân Đồn quận 4 -> chân cầu Khánh Hội, bến Nhà Rồng -> ra sông -> mép nam hộp lõi.
 const DAI_Q1 = [
-  [W_CU[0], 1700], [-1345, 1700], [-1550, 1895], [-1568, 1960], [-1545, 2105], [-1335, 2315], [-1250, 2375], [-1135, 2480],
-  [-1155, 2580], [-1215, 2690], [-1225, 2800], [-1240, 2900], [-1268, 2960], [-1275, 3060], [-1352, 3140], [-1362, 3230],
-  [-1402, 3320], [-1412, 3480], [-1440, 3560], [-1440, 3622], [-1580, 3665], [-1690, 3790], [-1780, 3832], [-1880, 3870],
-  [-1885, 3935], [-1800, 4045], [-1885, 4110], [-1975, 4160], [-1995, 4250], [-1880, 4400], [-1765, 4330], [-1655, 4215],
+  [W_CU[0], 1360], [-1345, 1393], [-1399, 1441], [-1455, 1501], [-1530, 1580], [-1661, 1728], [-1777, 1850], [-1873, 1952], [-1937, 2021], [-2043, 2139], [-2169, 2274],
+  [-2288, 2402], [-2384, 2506], [-2499, 2629], [-2598, 2736], [-2750, 2901], [-2869, 3029], [-2957, 3123], [-3005, 3170], [-2985, 3225], [-2739, 3368], [-2606, 3444],
+  [-2893, 3647], [-2960, 3700], [-3092, 3857], [-3140, 3955], [-3130, 3988], [-3100, 4000], [-2848, 4258], [-2800, 4270], [-2690, 4228], [-2600, 4228], [-2400, 4000], [-2310, 3896],
+  [-2240, 4030], [-2175, 4140], [-2110, 4195], [-1995, 4250], [-1880, 4400], [-1765, 4330], [-1655, 4215],
   [-1540, 4310], [-1430, 4350], [-1360, 4290], [-1450, 4190], [-1545, 4115], [-1470, 4040], [-1360, 4030], [-1335, 3930],
   [-1280, 3890], [-1185, 3905], [-1150, 4045],
   [-810, 4045], [-820, 3740], [-820, 3000], [-600, 2500], [-300, W_B[3] - 1], [W_CU[0], W_B[3] - 1],
@@ -52,7 +52,7 @@ const DAI_CAU = [
 ];
 // Kênh nhánh phía bờ đối diện: cắt bỏ khỏi mặt sông [x0, z0, x1, z1] (Rạch Chiếc nhánh bắc và nhánh đông, Kênh Tẻ, rạch cảng Tân Thuận)
 const CAT_KENH = [[3400, -2400, 4235, -1330], [6770, -1500, 7600, -700], [100, 5075, 700, 5800], [2085, 3300, 2270, 4300]];
-const MEP = [-2400, -2400, 10560, 7200]; // mép ngoài cùng của vùng chơi, bội số 480
+const MEP = [-3360, -2400, 10560, 7200]; // mép ngoài cùng của vùng chơi, bội số 480
 const LE = 60;          // lề đất quanh ranh ba phường
 const SONG = 700;       // lấy mặt nước kề bên trong khoảng này (đủ hết bề rộng sông Sài Gòn; Đồng Nai cắt giữa dòng)
 const BO = 20;          // dải bờ đối diện
@@ -279,7 +279,7 @@ function tinh() {
   return { wb: [Math.floor(tong[0] / K) * K, Math.floor(tong[1] / K) * K, Math.ceil(tong[2] / K) * K, Math.ceil(tong[3] / K) * K], vung, loi: daGiac(loi), phuong: daGiac(phuong), ranh, tat: T, khoi, vanh, vanhLoi, noi: [...noi.values()], canhLo, cuaRa };
 }
 
-const NGUON = [TAY, ...['ranh.json', 'osm.json', 'osm-q1.json', 'osm-vanh.json'].map(f => path.join(GON, f)), ...['ground.json', 'roads.json', 'buildings.json', 'meta.json'].map(f => path.join(CU, f))];
+const NGUON = [TAY, ...['ranh.json', 'osm.json', 'osm-q1.json', 'osm-vanh.json'].map(f => path.join(GON, f)), path.join(BU, 'osm.json'), ...['ground.json', 'roads.json', 'buildings.json', 'meta.json'].map(f => path.join(CU, f))];
 const DEM = path.join(GOC, 'tools/.tam/q2/vung.json'), dau = NGUON.map(f => { const s = fs.statSync(f); return path.basename(f) + ':' + s.size + ':' + Math.round(s.mtimeMs); }).join('|');
 let V = null;
 try { const d = docJ(DEM); if (d.dau === dau) V = d; } catch { /* chưa có */ }

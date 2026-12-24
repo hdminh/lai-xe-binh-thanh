@@ -17,7 +17,7 @@
 //   l + u + c + w + máng hầm hở + hố (ho) = trọn ô (phần trong vùng chơi). l là đất NẰM DƯỚI đường, vỉa hè, dải, cỏ, bãi nhựa như ground.json cũ,
 //   nên không bao giờ hở; r, s, m, g, a, u, c, w không chồng nhau.
 //
-// Khoá của moc-*.json đọc ở đây (docMoc): xoa (coi như nhà; bỏ mảng cây, cây phố, rào trong vòng), khongCay, hamHo, nen (mặt đi được trên nước), bo.
+// Khoá của moc-*.json đọc ở đây (docMoc): xoa (coi như nhà; bỏ mảng cây, cây phố, rào trong vòng), khongCay, khoet (vòng khoét nền: miệng cầu thang ga ngầm), hamHo, nen (mặt đi được trên nước), bo.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -40,6 +40,8 @@ export const LOAI = {
   ct: { lop: 'c', cay: [[7, .5]] },                                    // công trường, đất san nền
   co: { lop: 'g', cay: [[0, .06]] },                                   // cỏ cắt
   cv: { lop: 'g', cay: [[0, .5], [1, .18], [3, .14], [6, .5], [9, .05]] }, // công viên, sân vườn chung cư
+  cvr: { lop: 'g', cay: [[2, .36], [1, .9], [0, .35], [6, .32], [9, .03]] },  // công viên cổ thụ, tán phủ gần kín
+  cvd: { lop: 'g', cay: [[1, 2.3], [0, .12]] },                         // rừng dầu, sao thẳng hàng trong phố (công viên 30/4)
   vuon: { lop: 'g', cay: [[8, 1.1], [0, .42], [3, .3], [6, .6], [9, .1]] }, // vườn biệt thự
   lo: { lop: 'g', cay: [[7, 2.4], [6, .55], [8, .25]] },                   // lô trống trong khu dân cư
   dong: { lop: 'g', cay: [[7, 4.5], [6, .3], [0, .03]] },              // bãi cỏ hoang
@@ -49,7 +51,7 @@ export const LOAI = {
   rung: { lop: 'u', cay: [[5, 3.2], [6, 1.6], [7, 1.5], [0, .55], [2, .1]], ven: 6 }, // rừng tạp ngập nước
   dua: { lop: 'u', cay: [[5, 3.8], [6, .5], [0, .1]], ven: 7.5 },      // đầm dừa nước
 };
-const THU_TU = ['ct', 'dua', 'rung', 'lau', 'bui', 'a', 'tt', 'cv', 'co', 'dong', 'vuon', 'lo', 'san']; // cái trước cắt cái sau
+const THU_TU = ['ct', 'dua', 'rung', 'lau', 'bui', 'a', 'tt', 'cvd', 'cvr', 'cv', 'co', 'dong', 'vuon', 'lo', 'san']; // cái trước cắt cái sau
 
 const O = 160, K = 480, S = 1000, LE = 40, LR = 12, PR = .5, NR = (K + 2 * LR) / PR; // lề tính, lề raster, cỡ điểm raster
 const hyp = Math.hypot, r2 = v => Math.round(v * 100);
@@ -133,7 +135,7 @@ async function docMoc(o0, SUA, DU, nhaOv) {
   for (const m of MOC) {
     const V = (m.xoa || []).filter(r => Array.isArray(r) && r.length > 2).map(r => chuan(r)); Q.nha.push(...V); if (!HANH_LANG.test(m.id)) Q.rao.push(...V);
     if (CAY_KHOI.test(m.id)) { for (const r of nhaOv) { const c = r.reduce((s, p) => ({ X: s.X + p.X / r.length, Y: s.Y + p.Y / r.length }), { X: 0, Y: 0 }); if (V.some(v => C.Clipper.PointInPolygon(new C.IntPoint(c.X, c.Y), v) !== 0)) Q.cam.push(...no([r], 1.6, true)); } } else if (!HANH_LANG.test(m.id) && !thap.has(m.id)) Q.cam.push(...V); // tháp: sân vườn quanh chân vẫn trông vào cây của khối, chỉ chừa chân tháp (chan)
-    for (const p of m.khongCay || []) Q.cam.push(chuan(p)); if (m.nen) Q.nen.push(...no(hop(m.nen.map(p => chuan(p))), -.35, true)); /* lùi vào trong thân phao để vách bờ của mặt nước không trùng vách phao */ Q.bo.push(...m.bo || []);
+    for (const p of m.khongCay || []) Q.cam.push(chuan(p)); for (const p of m.khoet || []) Q.ho.push(chuan(p)); /* miệng cầu thang xuống ga ngầm */ if (m.nen) Q.nen.push(...no(hop(m.nen.map(p => chuan(p))), -.35, true)); /* lùi vào trong thân phao để vách bờ của mặt nước không trùng vách phao */ Q.bo.push(...m.bo || []);
   }
   Q.rao.push(...chan); Q.cam.push(...no(chan, 1.4, true)); for (const q of SUA.khongCay) Q.cam.push(...q.rong ? dem([q.p], q.rong / 2) : [chuan(q.p)]);
   const ray = Object.assign({}, ...JSON.parse(fs.readFileSync(path.join(GOC, 'game/data/meta.json'), 'utf8'))).metro.map(a => { const o = []; let x = 0, z = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; o.push([x / 100, z / 100]); } return o; }).filter(l => l.length > 50);
@@ -144,7 +146,7 @@ async function docMoc(o0, SUA, DU, nhaOv) {
 // Một khối 480 m (chạy trong luồng phụ)
 // ====================================================================================================
 const TU_DONG = { // chỗ hở giữa nhà: [bán kính mở, diện tích ít nhất, loại nền]
-  B: [3, 70, 'vuon'], C: [7, 420, 'lo'], D: [3.2, 90, 'lo'], E: [2.2, 40, 'cv'], F: [1.8, 40, 'cv'],
+  B: [3, 70, 'vuon'], Q: [3, 70, 'san'], C: [7, 420, 'lo'], D: [3.2, 90, 'lo'], E: [2.2, 40, 'cv'], F: [1.8, 40, 'cv'],
 };
 const NEN_KHU = { A: 'vuon', G: 'bui', H: 'a' };                    // cả khu một nền, nhà đè lên trên
 const conHo = (x, z, g) => g > 0 && (x % g === 0 || z % g === 0);
@@ -172,7 +174,10 @@ function tinhKhoi(D) {
   // 2. sửa tay lớp dưới, OSM, sửa tay lớp trên: vẽ đè theo thứ tự
   for (const [k, p] of D.son) son(k, hop(p));
   if (D.nen.length) son('a', D.nen);                              // phao, cầu dẫn của mốc: mặt đi được thay cho mặt nước
-  if (L.r?.length) { D.r = hop(D.r, tru(giao(sach(mo(L.r, .35, true), .06), D.vung), chan)); chan = hop(chan, D.r); delete L.r; } // nhựa giữa các làn (nút giao đang thi công): nhập vào lòng đường cho cùng một mặt
+  if (L.r?.length) { D.r = hop(D.r, tru(giao(sach(mo(L.r, .35, true), .06), D.vung), chan)); chan = hop(chan, D.r); delete L.r; }
+  if (L.rr?.length) { const p = tru(giao(hop(L.rr), D.vung), hop(D.t, w)); D.s = tru(D.s, p); D.m = tru(D.m, p); D.r = hop(D.r, p); chan = hop(D.r, D.s, D.m, D.t, w); delete L.rr; } // nhựa phẳng liền một mặt: bỏ cả vỉa hè, đảo, dải phân cách nằm trong vòng
+  if (L.s?.length) { const p = tru(giao(sach(mo(L.s, .35, true), .06), D.vung), hop(D.r, D.t, w)); D.m = tru(D.m, p); D.s = hop(D.s, p); chan = hop(chan, D.s); delete L.s; } // quảng trường, phố đi bộ: nền lát ngang vỉa hè, thay cả dải phân cách nằm trong đó
+  // nhựa giữa các làn (nút giao đang thi công): nhập vào lòng đường cho cùng một mặt
   // 3. chốt: bỏ mảnh vụn, cắt theo đường, nước và lớp đứng trước
   let xong = chan; const F = {};
   for (const k of THU_TU) {
@@ -268,12 +273,13 @@ async function chay() {
   const luon = p => vongTay(p.flatMap((a, i) => { const b = p[(i + 1) % p.length], l = hyp(b[0] - a[0], b[1] - a[1]), n = l > 40 ? Math.round(l / 13) : 1; return Array.from({ length: n }, (_, k) => { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; return n < 2 || ganDuong(x, z) ? [x, z] : [x + 3.4 * Math.sin(x * .071 + z * .043) + 2.4 * Math.sin(z * .19 - x * .05), z + 3.4 * Math.sin(z * .067 - x * .049 + 2) + 2.4 * Math.sin(x * .17 + z * .06)]; }); }));
   const CO = /^(grass|meadow|village_green|greenfield|flowerbed|farmland|farmyard|orchard|plant_nursery)$/, RUNG = { forest: 'rung', scrub: 'rung', wood: 'rung', mangrove: 'dua', heath: 'lo' };
   for (const e of E) {
-    if (e.type === 'node') continue; const t = e.tags || {}; if (cheDo.has(e.id) || t.building || t.highway) continue;
+    if (e.type === 'node') continue; const t = e.tags || {}; const diBo = t.highway === 'pedestrian' && e.type === 'way' && (t.area === 'yes' || !t.oneway) && e.geometry?.length > 3 && hyp(e.geometry[0]?.lat - e.geometry.at(-1)?.lat, e.geometry[0]?.lon - e.geometry.at(-1)?.lon) < 1e-7; if (cheDo.has(e.id) || t.building || t.highway && !diBo) continue;
     const ep = SUA.osm[e.id]; let nhom = null, k = null;
     if (laNuoc(t) && !ep || ep === 'nuoc') { const p = dgOsm(e); if (!p.length) continue; const song = /river|canal|stream/.test(t.water || '') || t.waterway || /^(Rạch|Sông|Kênh)/.test(t.name || ''); (song || dt(p) > 6e4 && !/pond|lake|reservoir|basin/.test(t.water || '') ? wS : wA).push(...p); continue; }
     if (t.waterway && !ep) continue;
     if (SUA.ruong.some(q => q.osm === e.id)) { ruongOsm.set(e.id, dgOsm(e)); continue; }
-    if (t.landuse === 'industrial' || t.landuse === 'port' || t.industrial === 'port') [nhom, k] = ['bai', 'a'];
+    if (diBo) [nhom, k] = ['dat', 's'];
+    else if (t.landuse === 'industrial' || t.landuse === 'port' || t.industrial === 'port') [nhom, k] = ['bai', 'a'];
     else if (/^(school|kindergarten|university|college|place_of_worship|hospital|marketplace|community_centre|townhall)$/.test(t.amenity || '') || t.landuse === 'religious' || t.landuse === 'military') [nhom, k] = ['dat', 'san'];
     else if (/^(parking|fuel|bus_station|car_wash)$/.test(t.amenity || '')) [nhom, k] = ['dat', 'a'];
     else if (CO.test(t.landuse || '') || t.natural === 'grassland') [nhom, k] = ['co', 'co'];
@@ -305,7 +311,7 @@ async function chay() {
     wA.push(...ra.w); son.bai.push(['lau', ra.lau], ['dat', ra.dat]);
   }
   for (const q of SUA.truoc) son.truoc.push([q.k, luon(q.p)]);
-  for (const q of SUA.sau) { son.sau.push([q.k, q.rao || q.k === 'a' || q.k === 'san' || q.k === 'tt' || q.k === 'r' ? vongTay(q.p) : luon(q.p)]); if (q.k === 'ct' && q.rao) raoCt.push(vongTay(q.p)); }
+  for (const q of SUA.sau) { son.sau.push([q.k, q.rao || q.k === 'a' || q.k === 'san' || q.k === 'tt' || q.k === 'r' || q.k === 'rr' || q.k === 's' ? vongTay(q.p) : luon(q.p)]); if (q.k === 'ct' && q.rao) raoCt.push(vongTay(q.p)); }
   const chanP = (SUA.chan || []).flatMap(q => dem([q.p], .6)); if (chanP.length) son.sau.push(['a', chanP]); // rào chắn ngang đường đóng: lòng đường dưới chân rào thành bãi nhựa, vì game chừa lối ở chỗ rào cắt lòng đường
   // đường đang thi công: dải đất đỏ
   const dangP = DU.dang.map(q => ({ ...q, p: un(q.p) })).filter(q => q.p.length > 1 && !q.ham); son.dat.push(['ct', dem(dangP.filter(q => !q.cau).map(q => q.p), 6)], ['ct', dem(dangP.filter(q => q.cau).map(q => q.p), 5)]);
@@ -350,7 +356,7 @@ async function chay() {
   nhip('chia khối xong');
 
   const KQ = new Map(), hang = [...viec.values()].sort((a, b) => b.nha.length - a.nha.length), loi = [];
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(12, os.cpus().length - 2)) }, () => new Promise(ok => {
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(+process.env.Q2_LUONG || 12, os.cpus().length - 2)) }, () => new Promise(ok => {
     const w = new Worker(TAY), tiep = () => { const v = hang.shift(); if (v) w.postMessage(v); else { w.terminate(); ok(); } };
     w.on('message', q => { if (q.loi) loi.push(q); else KQ.set(q.i + '_' + q.j, q); tiep(); }); w.on('error', e => { loi.push({ loi: e.stack }); ok(); }); tiep();
   })));

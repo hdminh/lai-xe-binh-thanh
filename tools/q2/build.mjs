@@ -15,7 +15,6 @@ import { fileURLToPath } from 'node:url';
 
 const DAY = path.dirname(fileURLToPath(import.meta.url)), GOC = path.resolve(DAY, '../..');
 const BUOC = [
-  ['moc', ['xa.mjs', '--moc'], 'moc-quan-1.json từ game/js/q2/xa-thap.js'],
   ['duong', ['duong.mjs'], 'mạng đường, cầu, hầm, đèn'],
   ['nen', ['nen.mjs'], 'đất, nước, cây, rào'],
   ['nha', ['nha.mjs'], 'nhà, tên biển, cửa'],

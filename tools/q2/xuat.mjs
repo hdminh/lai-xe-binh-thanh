@@ -78,15 +78,15 @@ export function toTrang(k, tr, nha) { // k: các khối { t }, tr: máng hầm h
 // ---------- địa điểm OSM: cùng luật với build.mjs cũ, chỉ phần quận 2 ----------
 const MA_TOA = /^(?:(?:(?:block|khối|lô|nhà|tháp|toà|tòa|khu)\s*)?[a-z]{0,2}[\s.]?\d{0,3}[a-z]?(?:\s*[-,]\s*|$))+$/i;
 // điểm nhạy cảm (cơ quan công lực, ngoại giao, massage, phòng khám...): không hiện tên trên bản đồ
-export const NHAY = (n, k = '') => /^(police|love_hotel|massage|tobacco|childcare|social_facility|nursing_home|doctors|viewpoint)$/.test(k) || /nhà riêng|công an|cảnh vệ|bộ tư lệnh|quân đội|lãnh sự|massage|vape|dưỡng lão|mồ côi/i.test(n);
+export const NHAY = (n, k = '') => /^(police|police_station|embassy|military_site|love_hotel|massage|tobacco|childcare|social_facility|nursing_home|doctors|viewpoint)$/.test(k) || /nhà riêng|công an|cảnh vệ|cảnh sát|canh sat|\bcong an\b|bộ tư lệnh|quân đội|quân sự|biên phòng|lãnh sự|lanh su quan|consulat|đại sứ quán|embassy of|xuất nhập cảnh|tiểu đoàn|massage|vape|dưỡng lão|mồ côi|\bweed\b|\bkush\b|cannabis|marijuana|cần sa/i.test((n || '').normalize('NFC'));
 // chữ lấy nguyên từ nguồn có chỗ gõ sai: chỉ sửa chữ, không đổi số thứ tự tên
 const suaDuong = s => s.normalize('NFC').replace(/^(Đương|Dường|Đướng|đường)(?= )/, 'Đường').replace(/^(Hèm|Hem|Hém)(?= )/, 'Hẻm').replace('Nguyễn Địa Lộ', 'Nguyễn Địa Lô');
-const suaDiem = s => s.normalize('NFC').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/Qúa/g, 'Quá').replace(/Qùy/g, 'Quỳ').replace('Keò', 'Kèo').replace('Măt', 'Mặt').replace(/\s+/g, ' ').trim();
+const suaDiem = s => s.normalize('NFC').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/Qúa/g, 'Quá').replace(/Qùy/g, 'Quỳ').replace('Keò', 'Kèo').replace('Măt', 'Mặt').replace(/^office_\s*/i, '').replace(/\s*st(?:ories|roies)\s*\d+$/i, '').replace(/\s+/g, ' ').trim();
 function diaDiem() {
   const L = [];
   for (const e of docOsm()) {
     const t = e.tags || {}, k = t.amenity || t.shop || t.tourism || t.leisure || (t.building && t.name ? 'building' : ''), ten = suaDiem(t.name || '');
-    if (!ten || !k || t.highway || k === 'yes' || NHAY(ten, k)) continue;
+    if (!ten || !k || t.highway || k === 'yes' || /^shade \d/i.test(ten) || NHAY(ten, k)) continue;
     if (MA_TOA.test(ten) || /^(CH lẻ\s*:\s*)?\d+[A-Z]?\s.*(Q\.?\s?2|Quận 2)/i.test(ten)) continue; // mã toà ("Block A", "Nhà E - Lô J"), địa chỉ ghi vào ô tên
     if (t.building === 'construction' || t.construction || t.proposed) continue; // chưa xây xong
     let x, z;
@@ -126,7 +126,7 @@ export function xuat(ra = RA) {
   if (h.snCu !== M.sn.length) throw Error('nha.json: snCu ' + h.snCu + ' khác số tên cũ ' + M.sn.length);
   if (d.nut0 !== M.node.length / 2 || d.ten0 !== M.names.length) throw Error('duong.json: chỉ số nút, tên không nối đúng mảng cũ');
   const tr = d.tr.concat(n.ho || []); // máng hầm hở của duong.mjs cộng hố hai miệng hầm mà nen.mjs đã khoét cho mốc
-  const nhaK = new Map(); for (const [i, j, ...b] of h.b) { const k = i + '_' + j; if (!nhaK.has(k)) nhaK.set(k, []); nhaK.get(k).push(b); }
+  const nhaK = new Map(); for (const [i, j, ...b] of h.b) { if (b[5] && NHAY(b[5])) b[5] = 0; const k = i + '_' + j; if (!nhaK.has(k)) nhaK.set(k, []); nhaK.get(k).push(b); }
   const khoi = KHOI.map(([i, j]) => { const k = i + '_' + j, q = n.k[k]; if (!q) throw Error('nen.json thiếu khối ' + k); const b = nhaK.get(k) || []; nhaK.delete(k); return { i, j, t: q.t, b, tr: q.tr, veg: q.veg, bar: q.bar, bo: q.bo, vt: [] }; });
   if (nhaK.size) throw Error('nha.json có nhà ở khối ngoài vùng: ' + [...nhaK.keys()].slice(0, 5));
   bao('đọc xong');

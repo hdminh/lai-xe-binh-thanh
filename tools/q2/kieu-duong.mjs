@@ -14,10 +14,13 @@ const bacXaLo = (x, z) => {
   for (let i = 1; i < XALO.length; i++) { const a = XALO[i - 1], b = XALO[i]; if (x >= a[0] && x <= b[0]) return z < a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); }
   return x < 1400 && z < 360;
 };
+// Tim rạch Bến Nghé: bờ bắc là quận 1, bờ nam là quận 4
+const RACH_BN = [[-780, 3600], [-1060, 3640], [-1300, 3720], [-1560, 3850], [-1690, 4010], [-1830, 4160], [-1960, 4300], [-2150, 4460], [-2700, 4900]];
+const rachBenNghe = x => { for (let i = 1; i < RACH_BN.length; i++) { const a = RACH_BN[i - 1], b = RACH_BN[i]; if (x >= b[0]) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return 4900; };
 // q1, q4, q7, td (Thảo Điền), tt (Thủ Thiêm, Sala), ap (An Phú, Trần Não), tml (Thạnh Mỹ Lợi), kc (Đảo Kim Cương),
 // ad (An Phú đông, Rạch Chiếc nam, Global City), bt (Bình Trưng), cl (Cát Lái), cang (cảng)
 export function khuDuong(x, z) {
-  if (x < -780) return z > 3790 ? 'q4' : 'q1';
+  if (x < -780) return z > rachBenNghe(x) ? 'q4' : 'q1';
   if (z > 6480 && x < 2760) return 'q7';
   if (bacXaLo(x, z)) return 'td';
   if (x < 1250 ? z > 1300 : x < 1750 ? z > 1900 + (x - 1250) * .9 : x < 2350 && z > 2380) return z > 2300 && x > 2050 ? 'tml' : 'tt';
@@ -121,7 +124,8 @@ const KD = [
   { t: w => /^nguyen co thach$/.test(w.bd) && w.cls >= 3, k: w => ({ tim: '', giua: 'co', xm: 1, den: 'don', cay: [1, 9, .95], via: 'gach' }) },
   { t: w => /^tran bach dang$/.test(w.bd), k: w => ({ giua: 'co', den: 'doi', cay: [1, 9, .8], via: 'gach' }) },
   { t: w => /^to huu$/.test(w.bd), k: () => ({ tim: 'v2', den: 'don', cay: [1, 8, .95], via: 'gach' }) },
-  { t: w => /^nguyen thien thanh$/.test(w.bd), k: () => ({ tim: 'vl', den: 'don', cay: [1, 10, .7], via: 'gach' }) },
+  { t: w => /^nguyen thien thanh$/.test(w.bd), k: () => ({ tim: 'vl', den: 'don', cay: [8, 9, .75], via: 'gach' }) }, // cây non cao 5 tới 7 m (ảnh 01/2026)
+  { t: w => /^ton duc thang$/.test(w.bd) && w.ow && trong([-1140, 3040, -1055, 3560], w.x, w.z), k: () => ({ giua: 'sat', den: 'don', cay: [1, 11, .8], via: 'gach' }) }, // Mê Linh tới Hàm Nghi: rào sắt thấp, không cây giữa đường (ảnh 06/2026)
   { t: w => /^bui thien ngo$/.test(w.bd), k: w => ({ tim: w.ow ? '' : 'vl', den: 'don' }) },
   { t: w => /^duong r12$|^luu dinh le$/.test(w.bd), k: () => ({ giua: 'bt', den: 'doi', cay: [1, 10, .8], via: 'gach' }) },
   { t: w => /^tran nao$/.test(w.bd), k: w => ({ tim: w.ow ? '' : 'vd', giua: w.ow ? 'co' : '', den: 'don', day: 1, cay: [0, 9, .8] }) },

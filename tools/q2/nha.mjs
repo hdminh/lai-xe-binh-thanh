@@ -11,7 +11,8 @@ import { P, K, KHOI, VANH, CANH_LO, TAT, chu, khoiCua, docOsm, vongOsm, laNuoc, 
 import { docTho } from './tho.mjs';
 import { docDuong } from './duong.mjs';
 import { boDau } from './kieu-duong.mjs';
-import { khuTai } from './khu.mjs';
+import { khuTai as khuTai0 } from './khu.mjs';
+const khuTai = (x, z) => { const k = khuTai0(x, z); return k === 'Q' ? 'B' : k; }; // nhà ở trung tâm quận 1 theo luật phố kinh doanh
 import { hash, KHU_DT, CUM_LK, COMPOUND, KN, BangKn, khuNha, khuDay, mauXa, lin, WALL, TON, tenBien, AN, HANG, loaiCua, TRUC } from './kieu-nha.mjs';
 
 const TAY = fileURLToPath(import.meta.url), GOC = path.resolve(path.dirname(TAY), '../..'), DAY = path.dirname(TAY);
@@ -89,9 +90,10 @@ const giaoBB = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1
 class TamCat {
   constructor(polys) { this.g = new Luoi(480); this.m = new Map(); this.t = new Map(); for (const p of polys) { const b = hopBao(p[0]); this.g.them({ c: p.map((r, i) => { const q = r.map(toC); if (C.Clipper.Orientation(q) !== (i === 0)) q.reverse(); return q; }), b }, b); } }
   o(i, j) {
-    const k = i * 65536 + j; if (this.m.has(k)) return this.m.get(k); const I = floor(i / 6), J = floor(j / 6), K1 = I * 65536 + J, R = (a, b, c, d) => [vC([[a, b], [c, b], [c, d], [a, d]])];
-    if (!this.t.has(K1)) { const b = [I * 480 - 1, J * 480 - 1, I * 480 + 481, J * 480 + 481], v = [...this.g.o1(I * 480 + 1, J * 480 + 1)].filter(q => giaoBB(q.b, b)).flatMap(q => q.c); this.t.set(K1, v.length ? giao(v, R(...b)) : []); }
-    const g = this.t.get(K1), v = g.length ? giao(g, R(i * 80 - .02, j * 80 - .02, i * 80 + 80.02, j * 80 + 80.02)) : []; this.m.set(k, v); return v;
+    const k = i * 65536 + j; if (this.m.has(k)) return this.m.get(k); const R = (a, b, c, d) => [vC([[a, b], [c, b], [c, d], [a, d]])];
+    // cắt dần từ ô 7680 m xuống ô 480 m: mặt đường cả vùng là một đa giác liền, cắt thẳng cho từng ô 480 m thì lần nào cũng phải duyệt hết
+    const lop = (L, I, J) => { const kk = L * 4294967296 + I * 65536 + J; if (this.t.has(kk)) return this.t.get(kk); const c = 480 * 2 ** L, b = [I * c - 1, J * c - 1, I * c + c + 1, J * c + c + 1]; let v; if (L > 3) { const q = new Set(); for (let x = I * c; x < I * c + c; x += 480) for (let z = J * c; z < J * c + c; z += 480) for (const p of this.g.o1(x + 1, z + 1)) if (giaoBB(p.b, b)) q.add(p); v = [...q].flatMap(p => p.c); } else v = lop(L + 1, floor(I / 2), floor(J / 2)); v = v.length ? giao(v, R(...b)) : []; this.t.set(kk, v); return v; };
+    const g = lop(0, floor(i / 6), floor(j / 6)), v = g.length ? giao(g, R(i * 80 - .02, j * 80 - .02, i * 80 + 80.02, j * 80 + 80.02)) : []; this.m.set(k, v); return v;
   }
   quanh(b) { const o = []; for (let i = floor(b[0] / 80); i <= floor(b[2] / 80); i++) for (let j = floor(b[1] / 80); j <= floor(b[3] / 80); j++) o.push(...this.o(i, j)); return o; }
   co(x, z) { const q = toC([x, z]); let s = 0; for (const p of this.o(floor(x / 80), floor(z / 80))) if (C.Clipper.PointInPolygon(q, p)) s += C.Clipper.Orientation(p) ? 1 : -1; return s > 0; }

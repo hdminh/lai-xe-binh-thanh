@@ -1,3 +1,3 @@
 // Gom cac goi moc dung tay cua quan 2. Moi goi la mot file export default [ { id, x, z, r, xa(K), gan(K) }, ... ]; goi loi thi bo qua, game van chay.
-const GOI = ['cau', 'ga', 'thu-thiem', 'thap', 'cat-lai', 'cong-cong', 'quan-1'];
+const GOI = ['cau', 'ga', 'ga-ngam', 'thu-thiem', 'thap', 'cat-lai', 'cong-cong', 'q1-marina', 'q1-thaocamvien', 'q1-bason', 'q1-melinh', 'q1-bachdang', 'q1-ubnd', 'q1-nguyenhue', 'q1-nhanguyenhue', 'q1-dongkhoi', 'q1-ducba', 'q1-benthanh', 'q1-nharong', 'q1-thap', 'q1-buivien'];
 export const napMoc = async () => (await Promise.all(GOI.map(k => import(`./${k}.js`).then(m => m.default || []).catch(e => { console.error('Không nạp được mốc ' + k, e); return []; })))).flat();

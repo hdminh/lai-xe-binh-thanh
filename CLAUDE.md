@@ -1,6 +1,6 @@
 # Lái xe Bình Thạnh và Quận 2
 
-Game thế giới mở kiểu GTA chạy trên web, dựng cả quận Bình Thạnh cũ (5 phường: Thạnh Mỹ Tây, Gia Định, Bình Thạnh, Bình Lợi Trung, Bình Quới; 25,7 km² kể cả lề) và toàn bộ quận 2 cũ theo bản đồ và ảnh thật. Trả lời người dùng bằng tiếng Việt.
+Game thế giới mở kiểu GTA chạy trên web, dựng trung tâm quận 1, cả quận Bình Thạnh cũ (5 phường: Thạnh Mỹ Tây, Gia Định, Bình Thạnh, Bình Lợi Trung, Bình Quới; 25,7 km² kể cả lề) và toàn bộ quận 2 cũ theo bản đồ và ảnh thật. Trả lời người dùng bằng tiếng Việt.
 
 Trang chơi công khai: https://hdminh.github.io/lai-xe-binh-thanh/ . Repo công khai; đẩy thay đổi trong `game/` lên `main` là trang tự cập nhật (`.github/workflows/pages.yml`). Không ghi link riêng, email, số điện thoại hay đường dẫn máy vào repo; tải lại dữ liệu bản đồ thì gỡ các thẻ liên hệ trước khi commit.
 
@@ -68,6 +68,19 @@ Phần thêm vào Bình Thạnh ("lõi"), chia khối 480 m, nạp dần quanh n
 - Cuốc qua sông: `quaSong()` trong `game.js`, gọi từ mục Việc làm trong điện thoại hoặc lâu lâu tự gặp. Nhà bên quận 2: `HOMES2` trong `garage.js`.
 - Cố ý không dựng vì chưa có thật (tới 12/2026): tháp Empire 88, tháp 99 tầng, nhà hát opera, Palace Residence, tháp Khát Vọng, sân Rạch Chiếc mới, cầu Cát Lái, Phú Mỹ 2, Thủ Thiêm 3 và 4. Công trường thì để đúng là công trường; có tin mới thì xem ảnh rồi hãy đổi.
 
+## Trung tâm quận 1
+Là phần nối thêm của "quận 2": cùng khối, cùng bước dựng, cùng tệp sửa tay. Ranh theo Nguyễn Thị Minh Khai, Cách Mạng Tháng 8, Nguyễn Trãi, Cống Quỳnh, Trần Hưng Đạo, Nguyễn Thái Học, cầu Ông Lãnh (`DAI_Q1` trong `tools/q2/vung.mjs`). Dữ liệu bù ở `data/q1/` (có trong nhánh chính, tải bằng `tools/q2/tai-q1.mjs`).
+- Công trình dựng tay: `game/js/q2/moc/q1-*.js`, khai trong `moc/index.js`: `ubnd` (trụ sở UBND, vườn tượng), `nguyenhue` (phố đi bộ, bùng binh), `nhanguyenhue` (hai dãy nhà), `melinh`, `marina`, `bason` (tháp Tôn Đức Thắng), `bachdang`, `dongkhoi`, `ducba`, `benthanh`, `nharong`, `thap` (Bitexco, Saigon Centre, One Central), `buivien` (Bùi Viện, Phạm Ngũ Lão, công viên 23/9, Bảo tàng Mỹ thuật), `thaocamvien`. Tệp nhường chỗ cùng tên ở `tools/q2/moc-q1-*.json`, sửa xong phải dựng lại dữ liệu mới có tác dụng.
+- `moc/bo.js` là bộ dựng chung (lớp `Q1`): tường có gờ, vách kính có phòng sáng đêm, mặt lát, nước, vòi phun, LED, bảng chữ. Biển hiệu khai bằng `bien()` ở đầu tệp, mọi gói ghi chung một tấm ảnh; chật chỗ thì chỉ hình to bị thu. `thu-thiem.js` giữ lớp gốc `Bo`: lỗi ở hai tệp này là mọi mốc hỏng theo.
+- `goldenriver.js` tháp Vinhomes Golden River, Grand Marina: một phần nằm trên đất lõi nên `caooc.js` gọi, chạy cả khi `?q2=0`.
+- Nền: loại `s` quảng trường lát ngang vỉa hè, `r` nhựa thêm vào lòng đường, `rr` nhựa phẳng bỏ luôn vỉa hè và đảo, `khoet` lỗ miệng cầu thang ga. Vạch qua đường tự sinh: bỏ bằng `boVach`, thêm bằng `vach` trong `sua-duong.json`; nút có đèn mà mốc tự kẻ vạch thì ghi vào `KHONG_VACH` trong `ground.js`. Cột đèn tự sinh trước mặt tiền: `KHONG_DEN` trong `cau.js`.
+- Metro ngầm: `moc/tuyen-ngam.js` số liệu tuyến và ga, `ga-ngam*.js` ruột ga; quy ước ghi ở đầu `ga-ngam.js`. Người chơi đi bộ xuống ga, mua vé, lên tàu, đi suốt từ Bến Thành.
+- Hiện trạng 12/2026 phải giữ: chợ Bến Thành sơn lại, trước chợ là nút phẳng có đảo sơn sóng xanh, không vòng xoay, không tượng; nhà thờ Đức Bà còn giàn giáo; IFC One Saigon trơ khung, đêm tối đen; cầu đi bộ sông Sài Gòn đã hợp long, chưa mở; tượng Trần Hưng Đạo ban đêm không rọi đèn. Có tin mới thì xem ảnh rồi hãy đổi.
+- Bùi Viện: tên quán hư cấu hoặc chỉ là loại hàng, không gắn tên thật với rượu bia, không hình gợi dục. Bảng chữ chung của quận 1 đã chật (mức thấp chỉ còn khoảng 11.000 điểm ảnh mỗi bảng): khai biển cỡ vừa đủ, dùng lại ảnh.
+- Mức hình thấp chỉ hiện bản gần trong khoảng 280 m (`tamMoc` trong `khoi.js`), mức cao 560 m. Bản xa vì thế phải tự đứng được: đúng dáng, đúng màu, có đèn đêm.
+- Tượng Bác Hồ, trụ sở UBND: đúng dáng, trang trọng, không gắn hành động chơi nào.
+- So với Google Maps thì chỉ mở ra nhìn, không đo, không chép toạ độ hay ảnh.
+
 ## Chạy và kiểm tra
 - Nếu thiếu `tools/node_modules`: `npm ci --ignore-scripts` trong `tools/`. Các kiểm tra dùng Chrome có sẵn trên máy.
 - Xem thử: `node tools/serve.mjs` rồi mở http://localhost:5181 (cấu hình `game` trong `.claude/launch.json`). Các lệnh dưới cần máy chủ này đang chạy.
@@ -90,6 +103,7 @@ Phần thêm vào Bình Thạnh ("lõi"), chia khối 480 m, nạp dần quanh n
 - Công trình trong `mocdl.js`: màu và chi tiết đọc từ ảnh báo, trang của trường, Wikimedia Commons; chiều cao phần lớn đo từ vệ tinh. Chưa có ảnh thật rõ mặt ngoài: chùa Hải Quang, UBND phường Gia Định, nhà lồng chợ Vạn Kiếp, chánh điện Bảo Minh, nhà đình Cầu Sơn, mặt sau HIU, các khối phụ Văn Lang, Học viện Cán bộ, hai hông UKA, Trường Tiểu học Tầm Vu (đang xây lại). Nhà thờ Bình Hòa đang xây lại trong năm 2026 nên dựng theo dáng cũ (ảnh 11/2019). Tiểu thánh đường Nurul Islam là một căn hộ trong chung cư 86/1 Phan Văn Hân, không dựng riêng. Chợ Cây Quéo là chợ đường, không có nhà lồng. Columbia Asia Gia Định đã đóng từ 01/2024, chỉ còn ba nhà mái xanh. Tên trường theo đợt sắp xếp 08–11/2026.
 - Đường ở các phường mới: bề rộng theo số làn OSM, đường có tên 6,2 m; biển hiệu bốc theo nhóm nghề của từng đường, tên quán thật chỉ gắn khi dữ liệu có.
 - Quận 2: hình dốc và cao độ phần lớn cầu, bề rộng làn trong hầm, số sàn toà đang xây, chiều cao toà không có số công bố, mặt đứng phía không có ảnh, cẩu và container ở Cát Lái, cột đèn cầu Thủ Thiêm đều là suy ra (danh sách cuối mục 6 THIET-KE.md). Kiểu mặt tiền nhà phố chọn theo quy luật từng khu, không theo ảnh từng nhà.
+- Quận 1: chiều cao không có số công bố, mặt sau và hông các toà không có ảnh, vị trí ghế, đèn, bồn hoa, cây, nội dung màn LED và bảng quảng cáo là ước lượng hoặc hư cấu; trong ga ngầm, vị trí máy bán vé, quầy, biển và lối 4, 5 ga Ba Son là suy ra. Chi tiết từng công trình ghi ở đầu mỗi tệp `q1-*.js`.
 - Tông màu: trời đục nắng, ngả ấm; đường, vỉa hè, tường phải có bụi, vết vá, vệt ố. Không làm sạch bóng.
 - Cầu Kinh Thanh Đa (`cauKinh` trong `tools/chui.mjs`): mặt cầu dẫn khoảng 16 m, cầu chính giữa hai khe co giãn khoảng 20,5 m (báo 01/2011 ghi 16 và 21 m), chỉ cầu chính có lề bộ hành. Đường gom vì thế còn 4,6 tới 5,7 m, ngoài đời khoảng 6 m (mặt nhà giữ nguyên). Vị trí trụ (`TRUKINH` trong `ground.js`) suy theo khe co giãn; trụ ở khe phía Thanh Đa dịch khỏi hẻm chui ngang vì không có ảnh gầm phía đó.
 
