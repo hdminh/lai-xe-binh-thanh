@@ -34,7 +34,7 @@ c*=mix(1.,.84,uWet);diffuseColor.rgb=c;}`,
 });
 // vách kính: q (m dọc, m cao, rộng ô, cao tầng), kd (nửa bề rộng nẹp đứng, cao băng sàn, hạt, tỉ lệ phòng sáng), kc màu khung; color là sắc kính
 export const VACH = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .08, metalness: .55 }), {
-  key: 'q1vach', vPars: 'attribute vec4 q,kd;attribute vec3 kc;varying vec4 vQ,vKd;varying vec3 vKc,vNw;', vert: 'vQ=q;vKd=kd;vKc=kc;vNw=normal;', fPars: 'varying vec4 vQ,vKd;varying vec3 vKc,vNw;float gK=0.;vec2 gO=vec2(0.);vec2 gF=vec2(0.);float gX=0.;',
+  key: 'q1vach', vPars: 'attribute vec4 q,kd;attribute vec3 kc;attribute float kr;varying vec4 vQ,vKd;varying vec3 vKc,vNw;varying float vKr;', vert: 'vQ=q;vKd=kd;vKc=kc;vNw=normal;vKr=kr;', fPars: 'varying vec4 vQ,vKd;varying vec3 vKc,vNw;varying float vKr;float gK=0.;vec2 gO=vec2(0.);vec2 gF=vec2(0.);float gX=0.;',
   color: `{vec2 g=vQ.xy/vQ.zw,w=max(fwidth(g),vec2(1e-4)),ci=floor(g),f=fract(g);float sd=vKd.z*37.,kx=vKd.x/vQ.z,ky=vKd.y/vQ.w;float mx=1.-smoothstep(.22,.75,w.x),my=1.-smoothstep(.22,.75,w.y),dx=min(f.x,1.-f.x);
 float ax=mix(min(1.,kx*2.),1.-smoothstep(kx-w.x*.6,kx+w.x*.6,dx),mx)*step(1e-4,kx),ay=mix(ky,1.-smoothstep(ky-w.y*.6,ky+w.y*.6,f.y),my)*step(1e-4,ky);gK=max(ax,ay);gO=ci+sd;gF=f;gX=min(mx,my);
 float h=h21(ci+sd),h2=h21(vec2(ci.x*.37+sd,ci.y+5.));vec3 gl=diffuseColor.rgb*mix(1.,.70+.52*h,mix(.35,1.,gX));gl*=.86+.28*vn(vQ.xy*vec2(.021,.013)+sd);gl=mix(gl,gl*1.5+vec3(.05,.048,.043),step(.80,h2)*smoothstep(.35,.5,f.y)*gX*.6);
@@ -42,7 +42,7 @@ vec3 fr=vKc*(.86+.2*fbm(vQ.xy*.12+sd));diffuseColor.rgb=mix(gl,fr,gK);}`,
   rough: 'roughnessFactor=mix(roughnessFactor,.55,gK);', metal: 'metalnessFactor=mix(metalnessFactor,.08,gK);',
   normal: '{float a=(h21(gO+1.)-.5)*.020*gX,b=(h21(gO+8.)-.5)*.014*gX;normal=normalize(normal+(1.-gK)*(viewMatrix*vec4(-vNw.z*a,b,vNw.x*a,0.)).xyz);}',
   emis: `{float fr=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);totalEmissiveRadiance+=(1.-gK)*(1.-uNight)*mix(vec3(.012,.017,.02),vec3(.16,.19,.21),fr);
-float tg=h21(vec2(gO.y,vKd.z*91.)),lt=step(1.-vKd.w*(.45+1.1*tg),h21(gO+21.)),av=vKd.w*.55;float sang=mix(av,lt*(.35+.65*h21(gO+33.))*(.55+.6*gF.y),gX);vec3 am=mix(vec3(1.,.74,.44),vec3(.82,.93,1.),step(.55,h21(vec2(gO.y,vKd.z*13.))));totalEmissiveRadiance+=am*sang*uNight*(1.-gK)*.85;}`
+float tg=h21(vec2(gO.y,vKd.z*91.)),lt=step(1.-vKd.w*(.45+1.1*tg),h21(gO+21.)),av=vKd.w*.55;float sang=mix(av,lt*(.35+.65*h21(gO+33.))*(.55+.6*gF.y),gX);vec3 am=mix(vec3(1.,.74,.44),vec3(.82,.93,1.),step(.55,h21(vec2(gO.y,vKd.z*13.))));totalEmissiveRadiance+=am*sang*uNight*(1.-gK)*.85+vec3(.93,1.,.62)*mix(vec3(.04),vKc,gK)*vKr*uNight;}` // kr: đèn pha rọi mặt đứng ban đêm, chủ yếu ăn vào nẹp và gờ tầng
 });
 // lát nền: q (m theo khung lát), kt kiểu: 0 đá granite xám so le, 1 đá sẫm bóng, 2 ô vuông hai tông, 3 gạch con sâu, 4 bê tông mài, 5 đá cục, 6 gạch terrazzo 40, 7 gỗ sàn ngoài trời
 export const NLAT = { granite: 0, sam: 1, o: 2, sau: 3, beton: 4, cuc: 5, terrazzo: 6, go: 7 };
@@ -97,7 +97,7 @@ const vom = (a, w, yv, hv, n) => Array.from({ length: n + 1 }, (_, i) => { const
 const vienO = o => { const r = o.w / 2, vo = o.vom === true ? 1 : o.vom || 0, hv = r * vo, n = vo ? o.n || 10 : 0; return vo ? [[o.a - r, o.y], [o.a + r, o.y], ...vom(o.a, o.w, o.y + o.h - hv, hv, n)] : [[o.a - r, o.y], [o.a + r, o.y], [o.a + r, o.y + o.h], [o.a - r, o.y + o.h]]; };
 
 export class Q1 extends Bo {
-  constructor(K) { super(K); this.t = new K.GB({ q: 2, kt: 1, sg: 1, color: 3 }); this.v = new K.GB({ q: 4, kd: 4, kc: 3, color: 3 }); this.n = new K.GB({ q: 2, kt: 1, color: 3 }); this.s = new K.GB({ color: 3 }); this.p = new K.GB({ aP: 4, aV: 4, aT: 2 }); this.cc = new K.GB({ uv: 2, color: 3, sg: 1 }); this.e = new K.GB({ q: 2, lk: 4, col: 3, m2: 3 }); this.sg = 0; this.sd = []; }
+  constructor(K) { super(K); this.t = new K.GB({ q: 2, kt: 1, sg: 1, color: 3 }); this.v = new K.GB({ q: 4, kd: 4, kc: 3, kr: 1, color: 3 }); this.n = new K.GB({ q: 2, kt: 1, color: 3 }); this.s = new K.GB({ color: 3 }); this.p = new K.GB({ aP: 4, aV: 4, aT: 2 }); this.cc = new K.GB({ uv: 2, color: 3, sg: 1 }); this.e = new K.GB({ q: 2, lk: 4, col: 3, m2: 3 }); this.sg = 0; this.sd = []; }
   // khung tường từ A (trái) tới B (phải) nhìn từ ngoài; dịch: nhô ra thêm d mét
   T(A, B, d = 0) { const L = hypot(B[0] - A[0], B[1] - A[1]) || 1e-6, ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, f = this.F(A[0] - uz * d, A[1] + ux * d, ux, uz); f.L = L; f.n = [-uz, ux]; return f; }
   ex2(q, m, kt, sg) { return { q, kt, sg: sg ?? this.sg, color: typeof m === 'string' ? mau(m) : m }; }
@@ -147,7 +147,7 @@ export class Q1 extends Bo {
   // trán tường tam giác: a tâm, y chân, w rộng, h cao, d dày
   tran(f, a, y, w, h, d, m, { h0 = 0, go = .28 } = {}) { this.mang(f, [[a - w / 2, y], [a + w / 2, y], [a, y + h]], [], h0 + d * .5, m); for (const e of [-1, 1]) this.th(f(a + e * (w / 2 + go), y + go * .3, h0 + d / 2), f(a, y + h + go * .5, h0 + d / 2), d + .1, go, m); this.th(f(a - w / 2 - go, y, h0 + d / 2), f(a + w / 2 + go, y, h0 + d / 2), d + .14, go, m); }
   // ---------- vách kính ----------
-  exv(q, o) { return { q, kd: [(o.nep ?? .1) / 2, o.san ?? .9, o.hat ?? .3, o.sang ?? .35], kc: mau(o.khung || '#c9cdcc'), color: mau(o.m || '#3f5763') }; }
+  exv(q, o) { return { q, kd: [(o.nep ?? .1) / 2, o.san ?? .9, o.hat ?? .3, o.sang ?? .35], kc: mau(o.khung || '#c9cdcc'), kr: typeof o.roi === 'function' ? o.roi(q[1]) : o.roi || 0, color: mau(o.m || '#3f5763') }; } // roi: số, hoặc hàm theo cao (khi y0 = 0)
   // vách phẳng giữa A (trái) và B (phải); o: rộng ô, t: cao tầng, nep bề rộng nẹp đứng, san cao băng sàn, khung màu khung, m sắc kính, sang tỉ lệ phòng sáng đêm, hat hạt
   vach(A, B, y0, y1, o = {}) { const f = this.T(A, B), n = max(1, round(f.L / (o.o || 1.5))), w = f.L / n, t = o.t || 3.9, gb = this.v, P = [[0, y0], [f.L, y0], [f.L, y1], [0, y1]].map(([a, y]) => { const p = f(a, y, o.h || 0); return gb.v(p[0], p[1], p[2], f.n[0], 0, f.n[1], this.exv([a, y - (o.y0 ?? y0), w, t], o)); }); gb.quad(...P); return f; }
   vachVong(R, y0, y1, o = {}) { R = vongNgoai(R); for (let i = 0; i < R.length; i++) { const A = R[i], B = R[(i + 1) % R.length]; if (hypot(B[0] - A[0], B[1] - A[1]) > .05) this.vach(A, B, y0, y1, { ...o, hat: (o.hat ?? .3) + i * .071 }); } }

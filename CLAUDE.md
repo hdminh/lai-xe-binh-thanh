@@ -78,6 +78,7 @@ Là phần nối thêm của "quận 2": cùng khối, cùng bước dựng, cù
 - Metro ngầm: `moc/tuyen-ngam.js` số liệu tuyến và ga, `ga-ngam*.js` ruột ga; quy ước ghi ở đầu `ga-ngam.js`. Người chơi đi bộ xuống ga, mua vé, lên tàu, đi suốt từ Bến Thành.
 - Hiện trạng 12/2026 phải giữ: chợ Bến Thành sơn lại, trước chợ là nút phẳng có đảo sơn sóng xanh, không vòng xoay, không tượng; nhà thờ Đức Bà còn giàn giáo; IFC One Saigon trơ khung, đêm tối đen; cầu đi bộ sông Sài Gòn đã hợp long, chưa mở; tượng Trần Hưng Đạo ban đêm không rọi đèn. Có tin mới thì xem ảnh rồi hãy đổi.
 - Bùi Viện: tên quán hư cấu hoặc chỉ là loại hàng, không gắn tên thật với rượu bia, không hình gợi dục. Bảng chữ chung của quận 1 đã chật (mức thấp chỉ còn khoảng 11.000 điểm ảnh mỗi bảng): khai biển cỡ vừa đủ, dùng lại ảnh.
+- Đèn rọi mặt đứng ban đêm: `roi` trong tuỳ chọn của `b.vach()` (số, hoặc hàm theo cao). Vietcombank Tower đêm sáng cả thân, kim trắng suốt, theo ảnh người dùng chụp từ bờ Thủ Thiêm; góc chụp đó là cảnh `VCB` trong `menu.js`. Bóng đèn dãy Mê Linh dưới sông: `SOIM` trong `q1-melinh.js`.
 - Mức hình thấp chỉ hiện bản gần trong khoảng 280 m (`tamMoc` trong `khoi.js`), mức cao 560 m. Bản xa vì thế phải tự đứng được: đúng dáng, đúng màu, có đèn đêm.
 - Tượng Bác Hồ, trụ sở UBND: đúng dáng, trang trọng, không gắn hành động chơi nào.
 - So với Google Maps thì chỉ mở ra nhìn, không đo, không chép toạ độ hay ảnh.
