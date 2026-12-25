@@ -43,7 +43,7 @@ export class Gta {
   snap(p, foot) { if (p[2] !== undefined) return { x: p[0], z: p[1], y: p[2] }; if (!foot) { const n = nearest(p[0], p[1], 0, e => e.cls >= 1 && !e.elev && e.bike, 90); if (n) { const t = at(n.e, clamp(n.s, 2, n.e.len - 2)), o = n.e.ow ? n.e.w * .28 : n.e.w * .27 * (n.lat < 0 ? -1 : 1); return { x: t[0] - t[3] * o, z: t[1] + t[2] * o, y: t[4] }; } } const ok = (x, z) => { const v = surf(x, z); return v !== 6 && v !== 5 && v !== 1 && v !== 8 && v !== 10 && !collide(x, z, .1, .5, true); }; for (let r = 0; r < 26; r += .8) for (let k = 0; k < 16; k++) { const x = p[0] + Math.cos(k * .3927) * r, z = p[1] + Math.sin(k * .3927) * r; if (ok(x, z)) return { x, z, y: surf(x, z) === 2 ? .16 : 0 }; } return { x: p[0], z: p[1], y: 0 }; }
   say(who, text, t = 5.5) { this.subs.push([who, text, t]); }
   big(t, k, s = 2.6) { const e = this.$('big'); e.textContent = t; e.dataset.k = k; e.hidden = false; this.bigT = s; }
-  save() { this.store.set('gta', { n: this.done, money: Math.round(this.G.money) }); }
+  save() { this.store.set('gta', { n: this.done, money: Math.round(this.G.vi) }); }
   get foot() { return !!this.P.K.foot; }
   viec(k) { return k === 2 ? this.done >= 1 ? MISSIONS2[this.done2] : undefined : MISSIONS[this.done]; } // viec ke tiep cua chuoi k (1 hoac 2)
   setStart() { const f = (m, b) => { if (!m) { b.visible = false; return null; } const s = this.snap(m.at, true); b.position.set(s.x, s.y, s.z); b.visible = !this.m; return s; }; this.start = f(this.viec(1), this.mk); this.start2 = f(this.viec(2), this.mk2); this.G.hsSong = MISSIONS2.length && this.done2 >= MISSIONS2.length ? 1.25 : 1; }

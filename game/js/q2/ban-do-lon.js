@@ -50,7 +50,7 @@ export const BAN_DO_LON = {
     const co = z < .5 ? 11 : z < 1.2 ? 12 : 13, fd = `700 ${co}px ${BV}`; g.font = fd; for (const q of this.tenDuong()) { if (z < q.z0) continue; const x = X(q.x), y = Y(q.z); if (x < 10 || y < 10 || x > w - 10 || y > h - 10) continue; q.w ||= g.measureText(q.n).width / co; const tw = q.w * co; if (tw > Math.max(q.l * z * 1.15, q.cls >= 3 ? Math.max(90, Math.min(210, q.L * z * .45)) : 0) || !thua(q.n, x, y, 260)) continue; if (doc(q.n, x, y, q.a, tw, fd, '#33291a', q.cls >= 4 ? '#f6d98a' : '#f7ecd2', 3.5)) ghi(q.n, x, y); g.font = fd; }
 
     // bieu tuong va ten
-    for (let i = O.length - 1; i >= 0; i--) { const [q, x, y] = O[i]; if (q.nho) { g.fillStyle = q.col; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.fillRect(x - 4, y - 4, 8, 8); g.strokeRect(x - 4, y - 4, 8, 8); continue; } const s = q === this.hov || q === this.sel ? 28 : (q.p < 3 ? 22 : 19) - (z < .3 ? 3 : 0); if (q.c || q.ic) g.drawImage(huy(q.ic || 'cham', q.col || N[q.c]?.mau || N.khac.mau, q.ft && !this.un.has(q.ft), q.vao), x - s / 2, y - s / 2, s, s); }
+    for (let i = O.length - 1; i >= 0; i--) { const [q, x, y] = O[i]; if (q.nho) { g.fillStyle = q.col; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.fillRect(x - 4, y - 4, 8, 8); g.strokeRect(x - 4, y - 4, 8, 8); continue; } const s = q === this.hov || q === this.sel ? 28 : (q.p < 3 ? 22 : 19) - (z < .3 ? 3 : 0); if (q.c || q.ic) g.drawImage(huy(q.ic || 'cham', q.col || N[q.c]?.mau || N.khac.mau, q.ft && !this.mo(q.ft), q.vao), x - s / 2, y - s / 2, s, s); }
     for (const c of C) chu(...c); this.nguoiDich(g, X, Y);
   },
 };
