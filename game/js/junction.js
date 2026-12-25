@@ -5,10 +5,13 @@ import { MB, rgb } from './models.js';
 import { fly, SWH, MDH, pillars, GB, elevAt } from './ground.js';
 import { Scat, surf, tintMat } from './props.js';
 import { patch } from './materials.js';
+import { HXV } from './facts.js';
 export const junc = { cones: [], balls: [], masts: [], hedge: [] };
 const cen = p => { let A = 0, x = 0, z = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const c = p[j][0] * p[i][1] - p[i][0] * p[j][1]; A += c; x += (p[j][0] + p[i][0]) * c; z += (p[j][1] + p[i][1]) * c; } return [x / 3 / A, z / 3 / A, Math.abs(A / 2)]; };
 // goi truoc khi trong cay: xep hang rao cay, cay thong nho, tru den
-export function planJunction(L) {
+// xe tren Dien Bien Phu dung sat vach hon (doan duong het som truoc vach ke tay trong facts.js toi 10 m)
+const dungSat = () => { for (const S of W.sig) if (Math.hypot(S.x - HXV[0], S.z - HXV[1]) < 60) for (const a of S.ap) { if (a.e.name !== 'Điện Biên Phủ') continue; a.dist = .8; const q = a.e.stop[a.end ? 1 : 0]; if (q) q.dist = .8; } };
+export function planJunction(L) { dungSat();
   const [hx, hz] = W.hx, dHX = (x, z) => Math.hypot(x - hx, z - hz);
   for (const p of W.isl) { const [cx, cz, ar] = cen(p); const per = p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + Math.hypot(b[0] - a[0], b[1] - a[1]); }, 0); if (ar < 14 || 12.57 * ar / per / per < .06) continue; const near = dHX(cx, cz) < 80, mid = dHX(cx, cz) < 3;
     if (mid) { for (let k = 0; k < 26; k++) { const a = k / 26 * 6.283; junc.balls.push({ x: cx + Math.cos(a) * 6.8, z: cz + Math.sin(a) * 6.8, y: MDH, a: k, s: .62, sy: .8, c: rgb('#8fa63a') }); } for (let k = 0; k < 15; k++) { const a = k * 2.4, r = 2.6 + (k % 5) * .62; junc.balls.push({ x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, y: MDH, a: k, s: .95 + hash(k, 4) * .4, sy: 1.15, c: rgb(['#3f6a2c', '#4c7a35', '#35592a'][k % 3]) }); } continue; }
@@ -19,7 +22,8 @@ export function planJunction(L) {
       const mx = cx, mz = cz, hi = ar > 130; if (inPoly(p, mx, mz) || surf(mx, mz) === 3) { junc.masts.push({ x: mx, z: mz, h: hi ? 21 : 12 }); } } }
   // den pha tru cao doc hai dau cau vuot
   for (const f of fly.feet) { const x = f.x + 0, z = f.z; void x; void z; }
-  for (const m of junc.masts) { L.lamps.push({ x: m.x, z: m.z, r: m.h > 15 ? 62 : 40, c: m.h > 15 ? [214, 196, 158] : [190, 168, 124] }); L.col.push([m.x, m.z, .3]); }
+  for (const m of junc.masts) { L.lamps.push({ x: m.x, z: m.z, r: m.h > 15 ? 66 : 46, c: m.h > 15 ? [255, 200, 112] : [226, 172, 92] }); L.col.push([m.x, m.z, .3]); }
+  for (const [x, z] of [[hx - 14, hz - 24], [hx + 16, hz - 22], [hx - 12, hz + 24], [hx + 14, hz + 24]]) L.lamps.push({ x, z, r: 34, c: [168, 122, 58] }); // long nut dem sang vang ruc (anh flycam 10/2024)
 }
 function signTex() { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; const F = 'Arial,sans-serif', ring = (x, y, t, s) => { g.fillStyle = '#c4171c'; g.beginPath(); g.arc(x, y, 62, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 47, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = `800 ${s}px ${F}`; g.fillText(t, x, y + 3); };
   ring(64, 64, '10t', 46); ring(192, 64, '50', 56); ring(320, 64, '', 10); g.fillStyle = '#111'; g.beginPath(); g.arc(320, 38, 8, 0, 7); g.fill(); g.fillRect(313, 48, 14, 26); g.fillRect(308, 72, 7, 22); g.fillRect(324, 72, 7, 22); g.save(); g.translate(320, 64); g.rotate(-.78); g.fillStyle = '#c4171c'; g.fillRect(-50, -6, 100, 12); g.restore();

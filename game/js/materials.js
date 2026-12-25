@@ -10,10 +10,12 @@ float farShadow(){if(uFarOn<.5)return 1.;vec4 q=uFarM*vec4(vWP,1.);vec3 s=q.xyz*
 const FP = `varying vec3 vWP;uniform float uTime,uNight,uWet,uLit,uFarOn;uniform vec3 uWarm;uniform sampler2D uLamp,uFarT;uniform vec4 uLampR;uniform mat4 uFarM;uniform vec3 uFocus;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 ${CHUNG}
+float nutHX(){return 1.-smoothstep(28.,98.,distance(vWP.xz,vec2(-565.,118.)));}
 vec3 lampLight(){vec2 lx=abs(vWP.xz-cameraPosition.xz);if(max(lx.x,lx.y)>1000.)return vec3(0.);vec3 c=texture2D(uLamp,(vWP.xz-uLampR.xy)*uLampR.zw).rgb;return c*(.3+.62*c)*uNight*1.05*(1.-.85*smoothstep(3.,12.,vWP.y))*(1.-smoothstep(12.,22.,vWP.y))*(.8+.2*smoothstep(0.,1.5,vWP.y));}\n`;
 // ham kin quan 2 (q2/ham.js dien): P = hai dau truc, Q = cao do hai dau + khoang cach toi mieng ham gan nhat hai dau (cong nghin lan nua be rong tinh bang dm), S = so doan, do sang den, 1 khi ong kinh o doan ham metro sat mieng (long ham nho len khoi mat dat), nang ngoai troi. gHam: sau trong ham bao nhieu met (0 = ngoai), gHamY: cao tren mat duong
 // T = cao long ham tren mat duong, do sang den ga metro (0 = ham xe): ga ngam va ham metro cung dung co che nay (ham.js lay SANG_NGAM cua moc/tuyen-ngam.js). gHamL > 0 la dang o trong metro: khong uot, bien va den tu sang ca ban ngay
 // hai ham canh nhau thi vung cua chung chong len nhau o vach giua: lay doan co truc gan nhat, dung lay doan sau nhat (tuong se loang lo tung mang sang toi)
+// nutHX: cum den pha cao o nga tu Hang Xanh loang vang cam ra ca nut (anh dem 10/2024); chia cho mau nen de nhua toi van hien ma vach trang khong loa
 // lampLight: nen den cua loi la anh cuon quanh nguoi choi (props.js), qua 1.000 m thi tat. uLampQ: kenh a la cao do chan den ((m+32)/96), nen den tren cau cao, trong ham sau van sang dung cho
 const FPQ = `varying vec3 vWP;uniform float uTime,uNight,uWet,uLit,uFarOn;uniform vec3 uWarm;uniform sampler2D uLamp,uLampQ,uFarT;uniform vec4 uLampR,uLampQR;uniform mat4 uFarM;uniform vec3 uFocus;
 uniform vec4 uHamP[16],uHamQ[16],uHamT[16],uHamS;float gHam=0.,gHamY=0.,gHamL=0.;
@@ -24,6 +26,7 @@ vec3 denHam(vec3 n){float h=gHamY;if(gHamL>0.)return vec3(1.,.985,.955)*(.60+.26
 float h21(vec2 p){p=mod(p,1024.);p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 ${CHUNG}
 float lampY(float y){return (1.-.85*smoothstep(3.,12.,y))*(1.-smoothstep(12.,22.,y))*(.8+.2*smoothstep(0.,1.5,y));}
+float nutHX(){return 1.-smoothstep(28.,98.,distance(vWP.xz,vec2(-565.,118.)));}
 vec3 lampLight(){if(uNight<.01||gHam>5.||gHamL>0.)return vec3(0.);vec2 lx=abs(vWP.xz-cameraPosition.xz);vec3 c=texture2D(uLamp,(vWP.xz-uLampR.xy)*uLampR.zw).rgb*step(max(lx.x,lx.y),1000.);if(uLampQR.w<.5)return c*(.3+.62*c)*uNight*1.05*lampY(vWP.y);
 vec4 q=texture2D(uLampQ,vWP.xz*uLampQR.z);float y=vWP.y-q.a*96.+32.;return (c*(.3+.62*c)*lampY(vWP.y)+q.rgb*(.3+.62*q.rgb)*lampY(y)*smoothstep(-4.,-1.5,y)*(1.-smoothstep(540.,650.,distance(vWP.xz,uLampQR.xy))))*uNight*1.05;}
 #define uWet gUot()
@@ -38,7 +41,7 @@ export function patch(m, o = {}) {
     let f = s.fragmentShader; const add = (k, c) => { if (c) f = f.replace(`#include <${k}>`, `#include <${k}>\n${c}\n`); };
     f = f.replace('#include <common>', '#include <common>\n' + (q2 ? FPQ : FP) + (o.fPars || ''));
     add('color_fragment', q2 ? 'doHam();\n' + (o.color || '') : o.color); add('roughnessmap_fragment', o.rough); add('metalnessmap_fragment', o.metal); add('normal_fragment_maps', o.normal); add('emissivemap_fragment', o.emis);
-    if (m.isMeshStandardMaterial || m.isMeshLambertMaterial) { add('lights_fragment_begin', `{float fs=farShadow();reflectedLight.directDiffuse*=fs;reflectedLight.directSpecular*=fs;${q2 ? 'if(gHam>0.){float k=1.-smoothstep(0.,2.5,gHam);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k;}' : ''}}`); add('lights_fragment_end', (q2 ? 'if(gHam>0.){float k=exp(-gHam/13.);reflectedLight.indirectDiffuse*=k;reflectedLight.indirectSpecular*=max(k,.1);reflectedLight.indirectDiffuse+=diffuseColor.rgb*denHam(inverseTransformDirection(normal,viewMatrix));}' : '') + 'reflectedLight.indirectDiffuse+=diffuseColor.rgb*lampLight();'); }
+    if (m.isMeshStandardMaterial || m.isMeshLambertMaterial) { add('lights_fragment_begin', `{float fs=farShadow();reflectedLight.directDiffuse*=fs;reflectedLight.directSpecular*=fs;${q2 ? 'if(gHam>0.){float k=1.-smoothstep(0.,2.5,gHam);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k;}' : ''}}`); add('lights_fragment_end', (q2 ? 'if(gHam>0.){float k=exp(-gHam/13.);reflectedLight.indirectDiffuse*=k;reflectedLight.indirectSpecular*=max(k,.1);reflectedLight.indirectDiffuse+=diffuseColor.rgb*denHam(inverseTransformDirection(normal,viewMatrix));}' : '') + '{vec3 ld=lampLight();reflectedLight.indirectDiffuse+=diffuseColor.rgb*ld+nutHX()*ld*vec3(1.,.56,.17)*diffuseColor.rgb/(diffuseColor.rgb+.28)*1.5;}'); }
     add('opaque_fragment', 'gl_FragColor.rgb*=uWarm;'); s.fragmentShader = f;
   };
   m.customProgramCacheKey = () => o.key || 'p' + JSON.stringify([o.vert, o.color, o.rough, o.emis, o.normal, o.vEnd]); return m;
