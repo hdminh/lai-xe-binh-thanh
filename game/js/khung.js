@@ -3,7 +3,7 @@ import { surf } from './props.js';
 import { W, trongMep } from './data.js';
 import { collide } from './player.js';
 import * as ARM from './arms.js';
-const TEN = ['fx', 'hud', 'life', 'garage', 'khach', 'combat', 'npc', 'xe', 'interiors', 'dilai', 'jobs', 'story', 'radio', 'phone', 'bigmap', 'save', 'menu'];
+const TEN = ['fx', 'hud', 'life', 'garage', 'aomua', 'khach', 'combat', 'npc', 'xe', 'interiors', 'dilai', 'jobs', 'story', 'radio', 'phone', 'bigmap', 'save', 'menu'];
 const nap = Promise.all(TEN.map(t => import(`./${t}.js`).catch(e => { console.error('Không nạp được ' + t, e); return null; })));
 export async function lap(ctx) {
   const L = await nap, { P, G, gta, snd, sky } = ctx, mods = ctx.mods = []; gta.thoat.A = ARM; let ht = 0;

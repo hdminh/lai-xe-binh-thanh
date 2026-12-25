@@ -9,6 +9,7 @@ import { collide } from './player.js';
 import { surf } from './props.js';
 import { patch } from './materials.js';
 import { route } from './game.js';
+import { mauAo } from './aomua.js';
 import { HANG, CUA, dungXe, laixe, khoa, kf, ez, tg } from './xe.js';
 import { from, turn, mixR, hand, stance, UP, HEAD } from './arms.js';
 const { sin, cos, min, max, abs, hypot: hyp, PI } = Math, D = PI / 180, wrap = a => Math.atan2(sin(a), cos(a)), pick = a => a[Math.floor(Math.random() * a.length)];
@@ -117,7 +118,7 @@ export default class Khach {
   // ---- ve
   render(cv, night) { const { P, T } = this, c = this.c, v = c && this.xe(c), pv = c?.pv; let cua = 0, busMo = 0;
     if (this.vay && c) { const R = this.R, t = this.t, w = sin(t * 7.5); idle(R, t, .4); khoa(R); hand(R, 1, [.3 + w * .07, 1.84, .16], [w * .35, 1, .05], [0, .05, 1], [1, .1, -.2], 6); turn(R, HEAD, -2); R.write(crowd.image.data, HB0); crowd.needsUpdate = true; }
-    if (c && v) for (const k of c.L) { if (k.st === 'toi') T.ppl.add(k.sx, false, k.x, k.y, k.z, k.yaw, 0, 0, 1, k.pn, k.c, null, k.row ?? ROW.stand, { tone: (k.id % 9) / 9 }); else if (k.st === 'len' || k.st === 'ngoi' || k.st === 'xuong') { if (k.st !== 'ngoi') { cua = max(cua, k.f < 1 ? this.cua(k.f) : 0); busMo = 1; } if (c.kind === 'bus' && k.f >= 1) continue; if ((pv || P.cam.mode === 2) && !HAI.has(c.kind)) continue; if (P.cam.mode === 2 && !pv) continue; const q = this.dang(c, k, v); T.ppl.add(k.sx, false, ...q, 1, k.pn, k.c, k.hm, k.hang, { tone: (k.id % 9) / 9 }); } }
+    if (c && v) for (const k of c.L) { if (k.st === 'toi') T.ppl.add(k.sx, false, k.x, k.y, k.z, k.yaw, 0, 0, 1, k.pn, k.c, null, k.row ?? ROW.stand, { tone: (k.id % 9) / 9 }); else if (k.st === 'len' || k.st === 'ngoi' || k.st === 'xuong') { if (k.st !== 'ngoi') { cua = max(cua, k.f < 1 ? this.cua(k.f) : 0); busMo = 1; } if (c.kind === 'bus' && k.f >= 1) continue; if ((pv || P.cam.mode === 2) && !HAI.has(c.kind)) continue; if (P.cam.mode === 2 && !pv) continue; const q = this.dang(c, k, v); T.ppl.add(k.sx, false, ...q, 1, k.pn, k.c, k.hm, k.hang, { tone: (k.id % 9) / 9 }); if (HAI.has(c.kind) && k.st === 'ngoi' && !pv && this.ctx.aomua?.on) T.ao.add('sau', false, ...q, mauAo(k.id || 3), { v: max(0, P.v) }); } }
     if (c && c.key && c.key === this.gta.m && this.G.r) { const t = this.G.r.target; this.G.beam.visible = (t[0] - P.x) ** 2 + (t[1] - P.z) ** 2 > 90; } this.veXe(night, cua); this.veBuyt(night, busMo && c.kind === 'bus' ? cua : 0); }
   hinh(kind) { if (this.mo[kind]) return this.mo[kind]; const { scene } = this.ctx, m = dungTrong(kind), mat = this.gta.mat; this.kinh ||= patch(new THREE.MeshStandardMaterial({ color: '#131c20', roughness: .05, metalness: 0, transparent: true, opacity: .55, depthWrite: false }), { key: 'kinhxe' }); const g = (x, k) => new Inst(scene, x, k ? this.kinh : mat, 1, !k); return this.mo[kind] = { T: g(m.T), K: g(m.K, 1), L: g(m.L), LK: g(m.LK, 1), hz: m.hz }; }
   // xe con dang lai: thay than xe kinh den bang than kinh trong co noi that, ve ca nguoi lai
