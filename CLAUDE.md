@@ -1,6 +1,6 @@
-# Lái xe Bình Thạnh và Quận 2
+# Lái xe Bình Thạnh, Quận 1 và Thủ Đức
 
-Game thế giới mở kiểu GTA chạy trên web, dựng trung tâm quận 1, cả quận Bình Thạnh cũ (5 phường: Thạnh Mỹ Tây, Gia Định, Bình Thạnh, Bình Lợi Trung, Bình Quới; 25,7 km² kể cả lề) và toàn bộ quận 2 cũ theo bản đồ và ảnh thật. Trả lời người dùng bằng tiếng Việt.
+Game thế giới mở kiểu GTA chạy trên web, dựng trung tâm quận 1, cả quận Bình Thạnh cũ (5 phường: Thạnh Mỹ Tây, Gia Định, Bình Thạnh, Bình Lợi Trung, Bình Quới; 25,7 km² kể cả lề), toàn bộ quận 2 cũ và quận Thủ Đức cũ (4 phường: Hiệp Bình, Tam Bình, Thủ Đức, Linh Xuân) theo bản đồ và ảnh thật. Trả lời người dùng bằng tiếng Việt.
 
 Trang chơi công khai: https://hdminh.github.io/lai-xe-binh-thanh/ . Repo công khai; đẩy thay đổi trong `game/` lên `main` là trang tự cập nhật (`.github/workflows/pages.yml`). Không ghi link riêng, email, số điện thoại hay đường dẫn máy vào repo; tải lại dữ liệu bản đồ thì gỡ các thẻ liên hệ trước khi commit.
 
@@ -65,7 +65,7 @@ Phần thêm vào Bình Thạnh ("lõi"), chia khối 480 m, nạp dần quanh n
 - `game/data/q2/` do `node tools/q2/build.mjs` sinh ra (5 tới 10 phút, `--tu=` chạy từ một bước), không sửa tay. Đầu vào `data/q2/` không nằm trong nhánh chính, cách lấy lại ghi ở mục 3 của THIET-KE.md.
 - **Đổi `roads.json`, `meta.json`, `buildings.json`, `ground.json` của lõi thì phải chạy lại `tools/q2/build.mjs`**: quận 2 đánh số nút, đường, tên nối tiếp lõi, không dựng lại là đường nối sai chỗ.
 - Sửa tay: `tools/q2/sua-duong.json` đường, làn, cao độ cầu; `sua-nen.json` đất, nước, cây, công trường; `sua-nha.json` nhà; `cong-trinh.json` tháp có nguồn; `moc-*.json` chỗ nhường cho công trình dựng tay. Sửa đường xong chạy `node tools/q2/kiem-duong.mjs`.
-- Ngưỡng: khối chi tiết 620, 520, 380 m theo mức hình; nạp thêm lúc mở tới 2,5 MB gzip, mỗi khối tới 150 KB (`kiem.mjs` kiểm).
+- Ngưỡng: khối chi tiết 620, 520, 380 m theo mức hình; nạp thêm lúc mở tới 4,4 MB gzip (trước khi có Thủ Đức là 2,5), mỗi khối tới 150 KB (`kiem.mjs` kiểm).
 - `PLACES`, `PLACES2` (nơi quận 2), `MISSIONS`, `MISSIONS2`, `RACES` chỉ thêm cuối danh sách: số thứ tự nằm trong ván lưu.
 - Hai chuỗi nhiệm vụ chạy song song: `MISSIONS` (tiến độ `gta.done`) và `MISSIONS2` "Hai bên sông" (`gta.done2`, viết trong `haiBen()` của `story.js`, mở sau nhiệm vụ đầu, chỉ có khi có quận 2). Lấy việc kế tiếp bằng `gta.viec(1 hoặc 2)`, nhận bằng `gta.begin(k)`. Mỗi việc của chuỗi hai có `tin` (tin nhắn rủ), có thể có `ra` (người nói câu cuối), `hu` (lý do hỏng khi xe móp).
 - Cuốc qua sông: `quaSong()` trong `game.js`, gọi từ mục Việc làm trong điện thoại hoặc lâu lâu tự gặp. Nhà bên quận 2: `HOMES2` trong `garage.js`.
@@ -84,6 +84,19 @@ Là phần nối thêm của "quận 2": cùng khối, cùng bước dựng, cù
 - Mức hình thấp chỉ hiện bản gần trong khoảng 280 m (`tamMoc` trong `khoi.js`), mức cao 560 m. Bản xa vì thế phải tự đứng được: đúng dáng, đúng màu, có đèn đêm.
 - Tượng Bác Hồ, trụ sở UBND: đúng dáng, trang trọng, không gắn hành động chơi nào.
 - So với Google Maps thì chỉ mở ra nhìn, không đo, không chép toạ độ hay ảnh.
+
+## Thủ Đức
+Cũng là phần nối thêm của "quận 2": cùng khối, cùng bước dựng, cùng tệp sửa tay. Dữ liệu thô ở `data/td/` (50 MB, không đưa vào git), tải bằng `tools/q2/tai-td.mjs`; thiếu thư mục này thì bộ dựng chạy như khi chưa có Thủ Đức (`CO_TD` trong `tho.mjs`), nên đừng chạy lại `build.mjs` rồi commit khi chưa có nó.
+- Ranh: bốn phường cộng lề 60 m; `DAI_DUONG` trong `vung.mjs` lấy trọn hai bên xa lộ Hà Nội, quốc lộ 1 qua Bình Đường, đầu cầu Bình Phước, Vĩnh Bình; `KHUON_THD` lấy trọn làng đại học kể cả phần bên Dĩ An. `KHUON_ST` lấy Khu du lịch Suối Tiên (quận 9 cũ) và đường Nam Cao. Đổi ranh thì chạy lại `node tools/q2/tai-td.mjs do` (cắt nhà, địa điểm từ bản thô trong `data/new/q2/td/`) rồi dựng từ `duong`. Ranh với lõi chạy giữa sông Sài Gòn từ mép bắc vòng hết Thanh Đa.
+- Mã khu đường, nhà là `thd` (`laThuDuc` trong `kieu-duong.mjs`), kiểu khu ở `PHAN_THD` trong `khu.mjs`. Tên 12 phường cũ chia theo tâm phường gần nhất.
+- Cầu Bình Lợi còn chạy trên cao qua bờ Thủ Đức nên giữ 11 m ở nút nối (`tiep` trong `duong.mjs`); cầu Bình Triệu chạm đất ở nút nối nên hạ dốc như cầu Sài Gòn.
+- Công trình (hơn 200 cụm) chia theo khu, mỗi khu một cặp tệp cùng tên: hình `moc/td-<khu>.js`, chỗ nhường `tools/q2/moc-td-<khu>.json`. `ktx` ký túc xá; `bachkhoa` Bách khoa, Khoa học Sức khỏe; `quocte` Quốc tế, Khoa học Tự nhiên, Năng khiếu; `trungtam` Nhà Văn hóa Sinh viên, Nhà Điều hành, Hồ Đá; `nhanvan` Nhân văn, UIT, Thể dục Thể thao; `nonglam` Nông Lâm, Kinh tế - Luật; `suphamkt` Công nghệ Kỹ thuật, Ngân hàng, các cao đẳng; `chothuduc` khu chợ, Vincom; `nhatho`, `chua`; `congcong` bệnh viện, trụ sở phường, trường phổ thông; `binhtrieu` Gigamall, Fatima, Luật, Vạn Phúc, chợ đầu mối; `suoitien`, `suoitien2` Khu du lịch Suối Tiên. Món chung ở `moc/td-chung.js`; đường sắt Bắc - Nam ở `moc/duong-sat.js`. Nguồn ảnh, năm chụp, chỗ ước lượng ghi ở đầu mỗi tệp.
+- Các gói `td-*` nặng chừng 0,7 MB nén nên không nạp lúc mở: `GOI_TD` trong `moc/index.js`, `napTD()` trong `khoi.js` nạp khi tới gần, khi có ai chờ chỗ đó, hoặc sau 12 giây chơi (máy yếu thì chỉ khi tới gần). Chữ của chúng nằm ở tấm bảng thứ hai (`CHU2` trong `bo.js`, nhận theo tên biển `td-<khu>-`, `thd-`, `ldh-`): thêm gói mới thì thêm cả vào biểu thức ở `tamCua`. Mỗi khu dưới 350.000 điểm ảnh chữ.
+- Tượng ở Suối Tiên tạc bằng `node tools/q2/tac-tuong-suoitien.mjs [tên]` rồi `node tools/q2/dong-tuong-suoitien.mjs`, ghi vào hai bảng `TM`, `TS` cuối `td-suoitien.js`; đừng sửa tay hai bảng này.
+- Nền riêng của Thủ Đức (`nen.mjs`): `cvt` sân cỏ cây thưa, `cvn` cây tán dày, `sanxm` sân xi măng (mặc định cho trường, bệnh viện, chùa, nhà thờ). Đường `service` không có vỉa hè (`viaHe`). Cột điện chắn cổng thì ghi vào `game/js/q2/khong-cot.js`. Nhà tự sinh trong khuôn viên trường, bệnh viện, tu viện thành dãy lớp hoặc nhà mái tôn (`khuTruong` trong `nha.mjs`).
+- Metro trên cao chạy tới Suối Tiên: sáu ga thêm trong `moc/ga.js`, số liệu tính bằng `node tools/q2/tinh-metro.mjs` (chạy lại khi đổi đường quanh xa lộ).
+- Làng đại học: Trung tâm Giáo dục Quốc phòng, trường Cảnh sát, An ninh giữ hình nhà, bỏ tên (`NHAY` trong `xuat.mjs`). Tên trường theo hiện trạng 12/2026: Cao đẳng Kinh tế Kỹ thuật Thủ Đức nay là Cao đẳng Kỹ thuật cao TP.HCM.
+- Hiện trạng 12/2026: quốc lộ 13 chưa khởi công mở rộng, mới giải toả; Vành đai 2 đoạn 3 là công trường; trường Sư phạm Kỹ thuật đã đổi tên thành Đại học Công nghệ Kỹ thuật (12/2025). OSM vẽ sẵn nhiều dự án tương lai, đã bỏ trong `bo` của `sua-duong.json`.
 
 ## Chạy và kiểm tra
 - Nếu thiếu `tools/node_modules`: `npm ci --ignore-scripts` trong `tools/`. Các kiểm tra dùng Chrome có sẵn trên máy.
@@ -108,6 +121,7 @@ Là phần nối thêm của "quận 2": cùng khối, cùng bước dựng, cù
 - Đường ở các phường mới: bề rộng theo số làn OSM, đường có tên 6,2 m; biển hiệu bốc theo nhóm nghề của từng đường, tên quán thật chỉ gắn khi dữ liệu có.
 - Quận 2: hình dốc và cao độ phần lớn cầu, bề rộng làn trong hầm, số sàn toà đang xây, chiều cao toà không có số công bố, mặt đứng phía không có ảnh, cẩu và container ở Cát Lái, cột đèn cầu Thủ Thiêm đều là suy ra (danh sách cuối mục 6 THIET-KE.md). Kiểu mặt tiền nhà phố chọn theo quy luật từng khu, không theo ảnh từng nhà.
 - Quận 1: chiều cao không có số công bố, mặt sau và hông các toà không có ảnh, vị trí ghế, đèn, bồn hoa, cây, nội dung màn LED và bảng quảng cáo là ước lượng hoặc hư cấu; trong ga ngầm, vị trí máy bán vé, quầy, biển và lối 4, 5 ga Ba Son là suy ra. Chi tiết từng công trình ghi ở đầu mỗi tệp `q1-*.js`.
+- Thủ Đức: chi tiết trong ga, cầu thang cầu đi bộ ga Bình Thái, chiều cao cầu vượt, mặt sau và mặt hông các công trình, tháp chuông Bình Triệu (vị trí lệch tới 15 m), chòi gác, cần chắn đường sắt là suy ra. Chợ Thủ Đức theo ảnh 2014. Ở mọi khu `td-*`: chiều cao từng tầng, mặt sau, mặt hông không có ảnh, đèn đêm, vị trí sân và mái đọc bằng mắt trên ảnh vệ tinh (lệch tới 8 m) là ước lượng; trò chơi ở Suối Tiên đứng yên. Quốc lộ 13 đoạn Bình Triệu đang giải toả, dãy nhà phía đông có thể đã dỡ. Toà hành chính Đại học Quốc tế và King Crown Infinity để là công trường.
 - Tông màu: trời đục nắng, ngả ấm; đường, vỉa hè, tường phải có bụi, vết vá, vệt ố. Không làm sạch bóng.
 - Cầu Kinh Thanh Đa (`cauKinh` trong `tools/chui.mjs`): mặt cầu dẫn khoảng 16 m, cầu chính giữa hai khe co giãn khoảng 20,5 m (báo 01/2011 ghi 16 và 21 m), chỉ cầu chính có lề bộ hành. Đường gom vì thế còn 4,6 tới 5,7 m, ngoài đời khoảng 6 m (mặt nhà giữ nguyên). Vị trí trụ (`TRUKINH` trong `ground.js`) suy theo khe co giãn; trụ ở khe phía Thanh Đa dịch khỏi hẻm chui ngang vì không có ảnh gầm phía đó.
 

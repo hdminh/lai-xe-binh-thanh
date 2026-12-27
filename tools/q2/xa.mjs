@@ -9,13 +9,14 @@ import ClipperLib from 'clipper-lib';
 import { P, K, W_B, KHOI, VANH, VUNG, LOI, TAT, docOsm, vongOsm, laNuoc, un, chu, phanVung, phanVanh } from './vung.mjs';
 import { khuTai } from './khu.mjs';
 import { docNha, docMoc } from './nha.mjs';
+import { CO_TD } from './tho.mjs';
 import { docNen } from './nen.mjs';
 
 const TAY = fileURLToPath(import.meta.url), GOC = path.resolve(path.dirname(TAY), '../..');
 const { round, floor, min, max, hypot } = Math;
 export const DEM_GOC = 50;      // xa.bin: toạ độ hộp nhà tính từ góc khối lùi 50 m, để hộp thò ra ngoài khối không bị âm
 export const O_CAY = 20;        // cạnh ô lưới cây (m), 24 x 24 ô mỗi khối
-const NGOAI = [-9600, -9600, 18240, 15360]; // nền ngoài cùng: đất và sông lớn vẽ tới đây
+const NGOAI = [-9600, -17280, 18240, 15360]; // nền ngoài cùng: đất và sông lớn vẽ tới đây
 
 // ---------- clipper (cm) ----------
 const C = ClipperLib, S = 100, NZ = C.PolyFillType.pftNonZero;
@@ -88,6 +89,18 @@ class LuoiCay {
   }
 }
 
+// q: [tâm x, z (cm), dài, rộng (cm), góc (pi/256), cao (dm), chân (m), màu tường, mái]
+function gopDay(N) {
+  const O = 1200, G = new Map(), kh = (x, z) => floor(x / O) * 4096 + floor(z / O), lon = q => q[2] * q[3], ra = [], tat = new Set(); N = [...N].sort((a, b) => lon(b) - lon(a)); N.forEach((q, i) => { const k = kh(q[0], q[1]); (G.get(k) || G.set(k, []).get(k)).push(i); });
+  for (let i = 0; i < N.length; i++) { if (tat.has(i)) continue; let q = N[i], dt = lon(q); tat.add(i);
+    if (dt < 1.6e6 && q[5] < 160) for (let doi = true; doi;) { doi = false; const X = floor(q[0] / O), Z = floor(q[1] / O);
+      tim: for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const j of G.get((X + a) * 4096 + Z + b) || []) { if (tat.has(j)) continue; const p = N[j]; if (Math.abs(p[5] - q[5]) > 45 || p[6] !== q[6] || lon(p) > 1.6e6) continue;
+        const g = q[4] * Math.PI / 256, c = Math.cos(g), s = Math.sin(g), d = (p[4] - q[4]) * Math.PI / 256, dg = Math.abs(Math.sin(2 * d)); if (dg > .4) continue; const x = p[0] - q[0], z = p[1] - q[1], u = x * c + z * s, v = -x * s + z * c, xoay = Math.abs(Math.sin(d)) > .7, l = xoay ? p[3] : p[2], w = xoay ? p[2] : p[3];
+        const u0 = min(-q[2] / 2, u - l / 2), u1 = max(q[2] / 2, u + l / 2), v0 = min(-q[3] / 2, v - w / 2), v1 = max(q[3] / 2, v + w / 2), A = (u1 - u0) * (v1 - v0); if (max(u1 - u0, v1 - v0) > 2400 || A > (dt + lon(p)) * 1.7) continue;
+        const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, h = round((q[5] * dt + p[5] * lon(p)) / (dt + lon(p))); q = [round((q[0] + cu * c - cv * s) / 10) * 10, round((q[1] + cu * s + cv * c) / 10) * 10, round((u1 - u0) / 10) * 10, round((v1 - v0) / 10) * 10, q[4], h, ...q.slice(6)]; dt += lon(p); tat.add(j); doi = true; break tim; } }
+    ra.push(q); }
+  return ra;
+}
 export function taoXa({ nen = docNen(), nha = docNha(), bao = () => { } } = {}) {
   const E = docOsm(), cV = veC(VUNG), cL = veC(LOI), vungLoi = hop([...cV, ...cL]);
 
@@ -100,10 +113,10 @@ export function taoXa({ nen = docNen(), nha = docNha(), bao = () => { } } = {}) 
   // 2. nền từng khối
   const L = new Map(), lay = (i, j, n) => { const k = `${i}_${j}_${n}`; if (!L.has(k)) L.set(k, { i, j, n, nha: [] }); return L.get(k); };
   const nenVanh = []; for (const e of E) { if (e.type === 'node') continue; const q = lopVanh(e.tags || {}); if (!q) continue; const v = vongOsm(e); if (!v.o.length) continue; const c = tru(hop(v.o.map(r => huong(r, true))), v.i.map(r => huong(r, true))), b = C.Clipper.GetBounds(c); nenVanh.push({ q, c, b: [b.left / S, b.top / S, b.right / S, b.bottom / S] }); }
-  const CAT = [['g', 1.6, 60], ['u', 1.6, 60], ['c', 2, 80], ['a', 2, 80]];
+  const CAT = [['g', 1.6, 60], ['u', 1.6, 60], ['c', 2, 80], ['a', 2, 80]], nheN = j => CO_TD && j * K < -1400 ? 1 : 0; // Thủ Đức: mảng cỏ nhỏ, mép răng cưa giản lược mạnh hơn
   for (const [i, j] of KHOI) {
     const r = lay(i, j, 0), ph = veC(phanVung(i, j)), w = giao(ph, W), N = nen.k[`${i}_${j}`], x = i * K, z = j * K; r.w = ps(w); r.l = ps(tru(ph, w)); r.lk = khuTai(x + K / 2, z + K / 2);
-    if (!N) continue; for (const [t, d, nho] of CAT) { const a = N.t.flatMap(o => veC((o[t] || []).map(p => p.map(un)))); r[t === 'c' ? 'c2' : t] = a.length ? ps(gon(no(no(hop(a), 1.2), -1.2), d, nho)) : []; }
+    if (!N) continue; for (const [t, d, nho] of CAT) { const a = N.t.flatMap(o => veC((o[t] || []).map(p => p.map(un)))); r[t === 'c' ? 'c2' : t] = a.length ? ps(gon(no(no(hop(a), 1.2), -1.2), nheN(j) ? d * 1.6 : d, nheN(j) ? nho * 4 : nho)) : []; }
     const g = new LuoiCay(i, j); for (const t of N.tr) g.them(t[0] / 100, t[1] / 100, Math.PI * (t[2] / 20) ** 2, NHOM[t[3]]);
     for (const [loai, mat, v] of N.veg) { const nh = NHOM[loai]; if (!nh) continue; const p = (Array.isArray(v[0]) ? v : [v]).map(un); g.mang([p], mat / 100 * Math.PI * TAN[loai] ** 2 * .8, nh); }
     r.cay = g.xuat();
@@ -144,6 +157,9 @@ export function taoXa({ nen = docNen(), nha = docNha(), bao = () => { } } = {}) 
   const thapTay = (x, z) => VM.some(v => x > v.a && x < v.b && z > v.c && z < v.d && trongMoc(v.p, x, z));
   for (const b of nha.b) { const r = lay(b.i, b.j, 0); for (const q of b.xa) if (!thapTay(q[0], q[1])) them(r, ...q, b.tuong, b.mai, b.kieuMai); }
   for (const v of nha.vanh) if (!thapTay(v.x, v.z)) them(lay(v.i, v.j, 1), v.x, v.z, v.l, v.w, v.a, v.chan, v.h, v.tuong, v.mai, v.kieuMai);
+
+  // Thủ Đức dày nhà ống: gộp các hộp liền vách, cùng hướng, cao gần bằng nhau (dãy dài tới 24 m) cho nhẹ tệp tải lúc mở. Chỉ cảnh xa, bản gần không đổi
+  if (CO_TD) { let truoc = 0, sau = 0; for (const r of L.values()) if (!r.n && r.j * K < -1400) { truoc += r.nha.length; r.nha = gopDay(r.nha); sau += r.nha.length; } bao(`gộp dãy cảnh xa ${truoc} -> ${sau}`); }
 
   // 5. xuất
   const R = [...L.values()].sort((a, b) => a.n - b.n || a.i - b.i || a.j - b.j), nb = R.reduce((s, r) => s + r.nha.length, 0), nc = R.filter(r => r.cay).length, bin = new Uint8Array(nb * 14 + nc * NG * NG * 2), dv = new DataView(new ArrayBuffer(14)); let o = 0, oc = nb * 14; // hộp nhà xếp theo cột byte (byte 0 của mọi hộp, rồi byte 1...): gzip nhỏ hơn hẳn

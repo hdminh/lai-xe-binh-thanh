@@ -26,6 +26,8 @@ import { fileURLToPath } from 'node:url';
 const TAY = fileURLToPath(import.meta.url), GOC = path.resolve(path.dirname(TAY), '../..');
 export const GON = path.join(GOC, 'data/q2');       // bản gọn
 export const BU = path.join(GOC, 'data/q1');        // phần bù cho trung tâm quận 1 (tai-q1.mjs), nối vào sau phần cũ
+export const TD = path.join(GOC, 'data/td');        // quận Thủ Đức cũ (tai-td.mjs), nối sau cùng; thiếu thư mục này thì dựng như khi chưa có Thủ Đức
+export const CO_TD = fs.existsSync(path.join(TD, 'ranh.json')) && fs.existsSync(path.join(TD, 'osm.json'));
 const GOC_THO = path.join(GOC, 'data/new/q2');      // bản tải về
 const docJ = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 export const D7 = 1e7, nguyen = v => Math.round(v * D7);
@@ -39,20 +41,26 @@ export const hieu = L => L.map((v, i) => i ? v - L[i - 1] : v), tong = L => { le
 export const goiMa = s => Buffer.from(s.replace(/-/g, ''), 'hex').toString('base64url'), moMa = s => { const h = Buffer.from(s, 'base64url').toString('hex'); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-'); };
 
 // ---------- lưới 2023: khung và thông số của bản gốc ----------
-const LW = 7850, LH = 6050, NG_LUOI = 'Google Open Buildings 2.5D Temporal v1, 2023-06-30, CC BY 4.0';
+const LW = 7850, LH = 6050, BAC = 4000; // BAC: số hàng thêm phía bắc cho Thủ Đức
+export const LUOI = { x0: -3700, z0: -3950 - BAC * 2, w: LW, h: LH + BAC, o: 2 }; // khung lưới docTho trả về
+const NG_LUOI = 'Google Open Buildings 2.5D Temporal v1, 2023-06-30, CC BY 4.0';
 // dự đoán theo ba ô trước (trái, trên, chéo) rồi ghi phần lệch: nén nhỏ hơn 20%
-const doan = (b, k, i, j, w) => { const a = i ? b[k - 1] : 0, c = j ? b[k - w] : 0, d = i && j ? b[k - w - 1] : 0, mx = a > c ? a : c, mn = a > c ? c : a; return d >= mx ? mn : d <= mn ? mx : a + c - d; };
+export const doan = (b, k, i, j, w) => { const a = i ? b[k - 1] : 0, c = j ? b[k - w] : 0, d = i && j ? b[k - w - 1] : 0, mx = a > c ? a : c, mn = a > c ? c : a; return d >= mx ? mn : d <= mn ? mx : a + c - d; };
 let luoi = null;
 function docLuoi() {
   if (luoi) return luoi;
   const b = zlib.gunzipSync(fs.readFileSync(path.join(GON, 'luoi2023.bin.gz'))), n = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + n).toString()), { x0, y0, w, h: cao } = h; let o = 4 + n; luoi = {};
   for (const t of ['height', 'presence']) {
-    const c = b.subarray(o, o += w * cao), v = Buffer.alloc(w * cao), ra = Buffer.alloc(LW * LH);
+    const c = b.subarray(o, o += w * cao), v = Buffer.alloc(w * cao), ra = Buffer.alloc(LUOI.w * LUOI.h);
     for (let j = 0, k = 0; j < cao; j++) for (let i = 0; i < w; i++, k++) v[k] = c[k] + doan(v, k, i, j, w) & 255;
-    for (let j = 0; j < cao; j++) v.copy(ra, (y0 + j) * LW + x0, j * w, j * w + w);
+    for (let j = 0; j < cao; j++) v.copy(ra, (BAC + y0 + j) * LW + x0, j * w, j * w + w);
     luoi[t] = ra;
   }
-  const g = path.join(BU, 'luoi.bin.gz'); if (fs.existsSync(g)) { const b = zlib.gunzipSync(fs.readFileSync(g)), n = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + n).toString()); ['height', 'presence'].forEach((t, k) => { for (let j = 0; j < h.h; j++) b.copy(luoi[t], (h.y0 + j) * LW + h.x0, 4 + n + (k * h.h + j) * h.w, 4 + n + (k * h.h + j + 1) * h.w); }); }
+  const g = path.join(BU, 'luoi.bin.gz'); if (fs.existsSync(g)) { const b = zlib.gunzipSync(fs.readFileSync(g)), n = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + n).toString()); ['height', 'presence'].forEach((t, k) => { for (let j = 0; j < h.h; j++) b.copy(luoi[t], (BAC + h.y0 + j) * LW + h.x0, 4 + n + (k * h.h + j) * h.w, 4 + n + (k * h.h + j + 1) * h.w); }); }
+  const f = path.join(TD, 'luoi.bin.gz'); if (CO_TD && fs.existsSync(f)) { // chỉ lấp ô còn trống, ô quận 2, quận 1 đã có thì giữ
+    const b = zlib.gunzipSync(fs.readFileSync(f)), n = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + n).toString()), i0 = (h.x0 - LUOI.x0) / 2, j0 = (h.z0 - LUOI.z0) / 2, S = h.w * h.h, [ca, pr] = [0, 1].map(k => { const c = b.subarray(4 + n + k * S, 4 + n + (k + 1) * S), v = Buffer.alloc(S); for (let j = 0, q = 0; j < h.h; j++) for (let i = 0; i < h.w; i++, q++) v[q] = c[q] + doan(v, q, i, j, h.w) & 255; return v; });
+    for (let j = 0, q = 0; j < h.h; j++) for (let i = 0; i < h.w; i++, q++) { const k = (j0 + j) * LW + i0 + i; if (!luoi.height[k] && !luoi.presence[k]) { luoi.height[k] = ca[q]; luoi.presence[k] = pr[q]; } }
+  }
   return luoi;
 }
 
@@ -60,14 +68,14 @@ function docLuoi() {
 const NHO = new Map();
 export function docTho(ten) {
   if (/^(height|presence)2023-rong\.bin$/.test(ten)) return docLuoi()[ten.split('2023')[0]];
-  if (/^(height|presence)2023-rong\.json$/.test(ten)) return { w: LW, h: LH, step: ten[0] === 'h' ? .4 : .005 };
-  const bu = f => { const g = path.join(BU, f); return fs.existsSync(g) ? docJ(g) : null; }, j = f => { if (!NHO.has(f)) { let d = docJ(path.join(GON, f)); const b = { 'osm-vanh.json': 'osm.json', 'nha.json': 'nha.json', 'nha-phan.json': 'nha-phan.json', 'dia-diem.json': 'dia-diem.json' }[f], q = b && bu(b); if (q) d = Array.isArray(d) ? d.concat(q) : { ...d, v: d.v.concat(q.v) }; NHO.set(f, d); } return NHO.get(f); }, G = ['OpenStreetMap', 'Microsoft ML Buildings', 'Google Open Buildings'];
+  if (/^(height|presence)2023-rong\.json$/.test(ten)) return { w: LUOI.w, h: LUOI.h, step: ten[0] === 'h' ? .4 : .005 };
+  const bu = f => { const g = path.join(BU, f); return fs.existsSync(g) ? docJ(g) : null; }, j = f => { if (!NHO.has(f)) { let d = docJ(path.join(GON, f)); const b = { 'osm-vanh.json': 'osm.json', 'nha.json': 'nha.json', 'nha-phan.json': 'nha-phan.json', 'dia-diem.json': 'dia-diem.json' }[f], q = b && bu(b); if (q) d = Array.isArray(d) ? d.concat(q) : { ...d, v: d.v.concat(q.v) }; const g = path.join(TD, f); if (CO_TD && fs.existsSync(g)) { const t = docJ(g); if (f === 'osm-vanh.json') { const co = new Set(docJ(path.join(TD, 'osm.json')).map(e => e[0] + e[1])); d = d.filter(e => !co.has(e[0] + e[1])); } if (f === 'nha.json') d = { ...d, nTd: d.v.length }; d = Array.isArray(d) ? d.concat(t) : { ...d, v: d.v.concat(t.v) }; } NHO.set(f, d); } return NHO.get(f); }, G = ['OpenStreetMap', 'Microsoft ML Buildings', 'Google Open Buildings'];
   if (/^osm/.test(ten)) return { elements: j(ten).map(e => {
     if (e[0] === 'n') return { type: 'node', id: e[1], lat: e[2] / D7, lon: e[3] / D7, tags: e[4] };
     if (e[0] === 'w') { const o = { type: 'way', id: e[1], geometry: moHinh(e[2]), tags: e[4] }; if (e[3]) o.nodes = tong(e[3]); return o; }
     return { type: 'relation', id: e[1], members: e[2].map(m => ({ type: 'way', role: m[0] ? 'inner' : 'outer', geometry: moHinh(m[1]) })), tags: e[3] };
   }) };
-  if (ten === 'overture-rong.json' || ten === 'overture.json') { const d = j('nha.json'); return (ten === 'overture.json' ? d.v.slice(0, d.n0) : d.v).map(b => { const v = b.slice(9).map(moVong); return { id: moMa(b[0]), name: b[3] || null, height: b[4] || null, num_floors: b[5] || null, class: b[6] || null, subtype: b[7] || null, src: G[b[1]], osm: b[2] || undefined, g: v.length > 1 ? { type: 'MultiPolygon', coordinates: v.map(r => [r]) } : { type: 'Polygon', coordinates: v } }; }); }
+  if (ten === 'overture-rong.json' || ten === 'overture.json') { const d = j('nha.json'); return (ten === 'overture.json' ? d.v.slice(0, d.n0).concat(d.nTd ? d.v.slice(d.nTd) : []) : d.v).map(b => { const v = b.slice(9).map(moVong); return { id: moMa(b[0]), name: b[3] || null, height: b[4] || null, num_floors: b[5] || null, class: b[6] || null, subtype: b[7] || null, src: G[b[1]], osm: b[2] || undefined, g: v.length > 1 ? { type: 'MultiPolygon', coordinates: v.map(r => [r]) } : { type: 'Polygon', coordinates: v } }; }); }
   if (ten === 'do-nha-rong.json') return { v: j('nha.json').v.map(b => b[8]) };
   if (ten === 'building_part-rong.json') return j('nha-phan.json').map(b => ({ building_id: moMa(b[0]), height: b[1] || null, num_floors: b[2] || null, g: { type: 'Polygon', coordinates: [moVong(b[3])] } }));
   if (ten === 'thap-tu-luoi-rong.json') return j('thap-luoi.json');

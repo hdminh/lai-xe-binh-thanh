@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ClipperLib from 'clipper-lib';
 import { P, K, KHOI, VANH, CANH_LO, TAT, chu, khoiCua, docOsm, vongOsm, laNuoc, un } from './vung.mjs';
-import { docTho } from './tho.mjs';
+import { docTho, LUOI, CO_TD } from './tho.mjs';
 import { docDuong } from './duong.mjs';
 import { boDau } from './kieu-duong.mjs';
 import { khuTai as khuTai0 } from './khu.mjs';
@@ -126,19 +126,20 @@ export function dung({ khongMoc = false } = {}) {
 
   // ---------- lưới 2023 ----------
   const HJ = docTho('height2023-rong.json'), PJ = docTho('presence2023-rong.json'), HB0 = docTho('height2023-rong.bin'), PB0 = docTho('presence2023-rong.bin'); let HB = HB0, PB = PB0;
-  const GO = [-3700, -3950], G = 2, GW = 7850, GH = 6050, hs = HJ.step || .4, ps = PJ.step || .005, oi = (x, z) => { const i = floor((x - GO[0]) / G), j = floor((z - GO[1]) / G); return i < 0 || j < 0 || i >= GW || j >= GH ? -1 : j * GW + i; };
+  const GO = [LUOI.x0, LUOI.z0], G = LUOI.o, GW = LUOI.w, GH = LUOI.h, hs = HJ.step || .4, ps = PJ.step || .005, oi = (x, z) => { const i = floor((x - GO[0]) / G), j = floor((z - GO[1]) / G); return i < 0 || j < 0 || i >= GW || j >= GH ? -1 : j * GW + i; };
   const quet = (p, f) => { // gọi f(chỉ số ô) cho mọi ô có tâm trong vòng p
     const b = hopBao(p); for (let j = max(0, ceil((b[1] - GO[1]) / G - .5)); j < min(GH, (b[3] - GO[1]) / G - .5); j++) { const z = GO[1] + (j + .5) * G, X = []; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const a = p[i], c = p[k]; if ((a[1] > z) !== (c[1] > z)) X.push((c[0] - a[0]) * (z - a[1]) / (c[1] - a[1]) + a[0]); } X.sort((a, c) => a - c); for (let k = 0; k + 1 < X.length; k += 2) for (let i = max(0, ceil((X[k] - GO[0]) / G - .5)); i < min(GW, (X[k + 1] - GO[0]) / G - .5); i++) f(j * GW + i); }
   };
   const doCao = p => { const v = []; let s = 0; quet(p, k => { v.push(HB[k] * hs); s += PB[k] * ps; }); if (v.length < 3) return [0, v.length ? s / v.length : 0]; v.sort((a, b) => a - b); const m = v[floor(v.length * .85)]; return [m < 1.6 ? 0 : m + .8, s / v.length]; };
 
   // ---------- vùng nước, công trường, khu đất ----------
-  const nuoc = [], congTruong = [], congNghiep = [], khuDt = [], doOsm = new Map();
+  const nuoc = [], congTruong = [], congNghiep = [], khuDt = [], khuTruong = [], doOsm = new Map();
   for (const e of osm) {
     if (e.type === 'node') continue; const t = e.tags || {}, id = e.type[0] + e.id;
     if (laNuoc(t) && !/pool|fountain/.test(t.water || '')) { const v = vongOsm(e); for (const o of v.o) nuoc.push([o, ...v.i.filter(q => trong(o, q[0][0], q[0][1]))]); }
     if (/^(construction|brownfield|greenfield)$/.test(t.landuse || '')) for (const p of vongOsm(e).o) congTruong.push({ p, b: hopBao(p) });
     if (/^(industrial|harbour)$/.test(t.landuse || '')) for (const p of vongOsm(e).o) congNghiep.push({ p, b: hopBao(p) });
+    if (/^(university|college|school|hospital|place_of_worship|monastery)$/.test(t.amenity || '') || t.landuse === 'religious') for (const p of vongOsm(e).o) khuTruong.push({ p, b: hopBao(p) });
     if (KHU_DT[id]) for (const p of vongOsm(e).o) khuDt.push({ p, b: hopBao(p), ...KHU_DT[id] });
     if (t.building || t['building:part']) doOsm.set(id, e);
   }
@@ -254,7 +255,7 @@ export function dung({ khongMoc = false } = {}) {
     for (const b of N.concat(V)) if (!b.bo || b.bo === 'mốc' || b.bo === 'bị đè') for (const q of cs(b, b.h > 24 ? 7 : 3.2)) phu(q, 1);
     for (const v of moc.vong) phu(v.p, 1); for (const v of boVong) phu(v.p, 1); for (const v of congTruong) phu(v.p, 1); for (const v of nuoc) phu(v[0], 1);
     for (const q of cau) phu(q[0], 1);
-    const u = new Uint8Array(GW * GH), X0 = max(2, floor((-2100 - GO[0]) / G)), X1 = min(GW - 3, ceil((9900 - GO[0]) / G)), Y0 = 2, Y1 = GH - 3;
+    const u = new Uint8Array(GW * GH), X0 = max(2, floor((-2100 - GO[0]) / G)), X1 = min(GW - 3, ceil(((CO_TD ? 11100 : 9900) - GO[0]) / G)), Y0 = 2, Y1 = GH - 3;
     for (let j = Y0; j < Y1; j++) for (let i = X0; i < X1; i++) { const k = j * GW + i; if (!M[k] && PB[k] * ps > .5 && HB[k] * hs > 2.6) u[k] = 1; }
     const e = new Uint8Array(GW * GH); for (let j = Y0; j < Y1; j++) for (let i = X0; i < X1; i++) { const k = j * GW + i; if (u[k] && u[k - 1] && u[k + 1] && u[k - GW] && u[k + GW]) e[k] = 1; } // co
     const o = new Uint8Array(GW * GH); for (let j = Y0; j < Y1; j++) for (let i = X0; i < X1; i++) { const k = j * GW + i; if (e[k]) o[k] = o[k - 1] = o[k + 1] = o[k - GW] = o[k + GW] = 1; } // nở
@@ -348,12 +349,13 @@ export function dung({ khongMoc = false } = {}) {
       if (/^(q1|q4|q7)$/.test(khu) && (vp || !/apartment|residential/.test(cls)) && !mau) return A < 330 ? { type: 1, h: h > 50 ? h : T34(h, 4, 3.5) } : { type: 3, h };
       return vp && !mau ? { type: 3, h } : { type: 12, h, kn: mau || KT[floor(R(51) * 6)] };
     }
-    if (/school|university|college|kindergarten|education/.test(cls) || /^(truong|dai hoc|mam non|mau giao|hoc vien)\b|school|campus|university/.test(ten)) return A < 70 ? { type: 0, h: T34(h, 4, 3.4) } : { type: 5, h: 3.7 * max(1, round(h / 3.7)), kn: /international|quoc te|school|campus/.test(ten) ? 'truongqt' : 'truong' };
+    if (/school|university|college|kindergarten|education/.test(cls) || /^(truong|dai hoc|mam non|mau giao|hoc vien)\b|school|campus|university/.test(ten)) return A < 70 ? { type: 0, h: T34(h, 4, 3.4) } : { type: 5, h: 3.7 * max(1, round(h / 3.7)), kn: /international|quoc te|school|campus/.test(ten) || khu === 'thd' && R(54) < .75 && oDau(khuTruong, q.x, q.z) ? 'truongqt' : 'truong' };
     if (/hospital|medical|clinic/.test(cls) || /^benh vien|^tram y te/.test(ten)) return A > 200 ? { type: 5, h: 3.7 * max(1, round(h / 3.7)), kn: 'benhvien' } : { type: 1, h: T34(h, 4, 3.5), kn: 'benhvien' };
     if (/apartment|dormitory/.test(cls) || /^chung cu|^cao oc/.test(ten)) return A > 330 && h > 12 ? { type: 2, h, kn: mau } : { type: 1, h: T34(h, 4, 3.5), kn: mau };
     if (/office|commercial/.test(cls) && A > 400 && h > 11) return { type: 3, h, kn: mau };
     if (/roof/.test(cls)) return { type: 4, h: max(3.4, min(12, h)) };
     if (/industrial|warehouse/.test(cls) || cn) { if (A < 60 && h > 6.5) return { type: 0, h: T34(h, 4, 3.4) }; return A >= 240 && (day > .86 || A > 700 && day > .5) && h < 24 ? { type: 13, h: max(5, min(16, h)), kn: 'xuong' + (1 + floor(R(52) * R(53) * 6)) } : A > 200 && h > 9 ? { type: 1, h: T34(h, 4, 3.5) } : { type: 4, h: max(3.4, min(12, h)) }; }
+    if (khu === 'thd' && !cls.replace(/[0 ]/g, '') && oDau(khuTruong, q.x, q.z)) return A >= 90 && h >= 6.4 ? { type: 5, h: 3.7 * max(1, round(h / 3.7)), kn: R(54) < .75 ? 'truongqt' : 'truong' } : { type: 4, h: max(3.4, min(6, h)) }; // Thủ Đức, trong khuôn viên trường, bệnh viện, tu viện: dãy lớp hoặc nhà mái tôn, không phải nhà phố có bảng hiệu
     const roi = q.roi ??= roiRa(q);
     if (dt?.pho && A >= 45 && h > 4.6) {
       if (dt?.villa && roi && A > 80 && A < 620 && ti < 1.75 && h < 21) return { type: 10, h: max(6.8, min(12.7, h)), kn: dt.villa };
@@ -377,7 +379,7 @@ export function dung({ khongMoc = false } = {}) {
     if (q.xoa) continue; const b = q.goc, ph = b.tren ? [{ p: q.p, h: b.h, loai: 'than' }] : q.chia || q.le || b.coThan ? [{ p: q.p, h: b.h, loai: '' }] : tach({ ...b, p: q.p, A: q.A }), nhom = [];
     for (const m of ph) {
       const o = m.p === q.p ? q : { goc: b, p: m.p, A: S2(m.p), ...(([x, z]) => ({ x, z }))(tamDinh(m.p)), b: hopBao(m.p) }, bb = hopBao(o.p), seed = floor(hash(round((bb[0] + bb[2]) * 5), round((bb[1] + bb[3]) * 5)) * 65535);
-      let f = matTien(o, 11), k = m.loai === 'than' ? { type: 12, h: m.h, kn: null } : m.loai === 'de' ? { type: 3, h: m.h, kn: null } : chonKieu(o, m.h, f, seed);
+      let f = matTien(o, 11), k = m.loai && (suaMa[b.osm] || {}).t === 14 ? { type: 14, h: m.h, kn: null } : m.loai === 'than' ? { type: 12, h: m.h, kn: null } : m.loai === 'de' ? { type: 3, h: m.h, kn: null } : chonKieu(o, m.h, f, seed);
       if (m.loai) { const c = b.ct?.tuong && b.ct.mauNguon !== '-' ? { c: b.ct.tuong, ...(b.ct.nhan ? { mc: b.ct.nhan } : {}) } : KN[KT[floor(hash(round(b.x), round(b.z)) * 6)]]; k.kn = c; if (m.loai === 'than') f = []; }
       if ((k.type === 10 || k.type === 11) && !f.length) f = matTien(o, 26);
       if (k.type === 10 && k.h > 12.7) k.h = 12.7; f = f.slice(0, 3);
@@ -421,7 +423,7 @@ export function dung({ khongMoc = false } = {}) {
   // ---------- vành ngoài: chỉ hộp ----------
   const vanh = []; {
     // khoảng cách tới vùng chơi, lưới 40 m
-    const g = 40, x0 = -4400, z0 = -4400, w = 400, h = 340, dv = new Float32Array(w * h).fill(1e9); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (chu(x0 + (i + .5) * g, z0 + (j + .5) * g) === 2) dv[j * w + i] = 0; const H2 = g * 1.4142; for (let j = 1; j < h; j++) for (let i = 1; i < w - 1; i++) { const k = j * w + i; dv[k] = min(dv[k], dv[k - 1] + g, dv[k - w] + g, dv[k - w - 1] + H2, dv[k - w + 1] + H2); } for (let j = h - 2; j >= 0; j--) for (let i = w - 2; i > 0; i--) { const k = j * w + i; dv[k] = min(dv[k], dv[k + 1] + g, dv[k + w] + g, dv[k + w + 1] + H2, dv[k + w - 1] + H2); }
+    const g = 40, x0 = -4400, z0 = CO_TD ? -12000 : -4400, w = 400, h = (9200 - z0) / g, dv = new Float32Array(w * h).fill(1e9); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (chu(x0 + (i + .5) * g, z0 + (j + .5) * g) === 2) dv[j * w + i] = 0; const H2 = g * 1.4142; for (let j = 1; j < h; j++) for (let i = 1; i < w - 1; i++) { const k = j * w + i; dv[k] = min(dv[k], dv[k - 1] + g, dv[k - w] + g, dv[k - w - 1] + H2, dv[k - w + 1] + H2); } for (let j = h - 2; j >= 0; j--) for (let i = w - 2; i > 0; i--) { const k = j * w + i; dv[k] = min(dv[k], dv[k + 1] + g, dv[k + w] + g, dv[k + w + 1] + H2, dv[k + w - 1] + H2); }
     const cach = (x, z) => dv[max(0, min(h - 1, floor((z - z0) / g))) * w + max(0, min(w - 1, floor((x - x0) / g)))]; let L = []; for (const b of V) { if (b.bo || b.de > .5) continue; b.cachV = cach(b.x, b.z); if (b.A < (b.cachV < 250 ? 24 : 34) && b.h < 12) continue; if (b.may && b.me === 0 && b.pr < .15) continue; b.hop = hopXoay(b.p); if (b.hop) L.push(b); }
     tang('vành trước khi gộp', L.length);
     // gộp nhà nhỏ liền kề thành một khối: nhìn từ xa không phân biệt được

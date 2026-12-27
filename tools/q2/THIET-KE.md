@@ -13,11 +13,12 @@ Bình Thạnh (gọi là lõi) vẫn dựng một lần lúc mở như trước.
 
 ## 2. Ranh giới
 Tính ở `tools/q2/vung.mjs` (chạy trực tiếp để in bảng kiểm, import để dùng).
-- `W.b` = hộp bao của lõi, KHÔNG phải hình lõi: 10,7 km² trong hộp là vùng quận 2. `W.the` = hình lõi thật (đa giác), `W.cu` = khung phường cũ. `W.wb` = khung cả thế giới, hợp của `toan.wb` và `W.b`, nay là [-3840, -4320, 10560, 7200] (lưu ván, bản đồ).
+- `W.b` = hộp bao của lõi, KHÔNG phải hình lõi: 10,7 km² trong hộp là vùng quận 2. `W.the` = hình lõi thật (đa giác), `W.cu` = khung phường cũ. `W.wb` = khung cả thế giới, hợp của `toan.wb` và `W.b`, nay là [-3840, -10560, 11040, 7200] (lưu ván, bản đồ).
 - `cuaLoi(x, z)`: ngoài hộp `W.b` thì là của lõi khi khối 480 m chứa điểm không có file. Trong hộp: ô 160 m có trong `tat.o` là của quận 2; ô trong `tat.lan` (vừa của lõi vừa của quận 2, nay 5 ô) thì xét theo `vung`; còn lại là của lõi. Chạy được trong worker. `kiem.mjs` so công thức này với ranh trên lưới 7 m.
 - `trongMep(x, z)`: chỗ người chơi tới được = hình lõi, hoặc `vung`, hoặc phần trong hộp `W.b` mà `edge.js` lót nền (khối 480 m không thuộc vành cảnh xa). Tường vô hình, luật chặn mép, câu nhắc hết vùng chơi, ván lưu đều hỏi hàm này.
 - Phần Thảo Điền, Thủ Thiêm nằm sẵn trong khung phường cũ (bờ đông sông Sài Gòn) do quận 2 dựng lại; ranh chạy theo ô 160 m giữa lòng sông, từ cửa Rạch Chiếc vòng quanh Thanh Đa, Bình Quới tới mép nam hộp lõi. Bờ Bình Quới, Thanh Đa theo lõi, bờ Thảo Điền theo quận 2. Chỉ tắt thứ nằm trọn ngoài phần lõi giữ lại; cạnh có dù một điểm trong lõi thì để nguyên tới nút cuối.
 - Cầu Sài Gòn 1, 2 và cầu Thủ Thiêm: cạnh cũ giữ nguyên tới nút cụt, cạnh mới nối tiếp từ đúng nút đó. Bảy cạnh cũ được hạ dốc khoảng 330 m cuối xuống mặt đất bằng trường `cu`; không áp `cu` thì đầu cầu thành bậc 11 m. 12 nút nối là `NOI`. 12 cạnh cũ có đoạn nằm trên đất quận 2 là `CANH_LO`: vẫn thuộc lõi, quận 2 chỉ tô mặt đường và raster.
+- Thủ Đức cũ (`data/td/`, có thì `CO_TD` = true): bốn phường nối phía bắc, khung thế giới thành [-3840, -10560, 11040, 7200]. Ranh giữa sông bắt đầu từ mép bắc hộp lõi. `DAI_DUONG` kéo vùng theo tim đường OSM ở chỗ ranh phường chạy giữa đường. `KHUON_THD` lấy trọn làng đại học, cả phần bên Dĩ An (ký túc xá khu B, Hồ Đá, Bách khoa).
 - Dải nối quận 1: Nguyễn Hữu Cảnh, Tôn Đức Thắng, bến Bạch Đằng, miệng hầm Võ Văn Kiệt, một đoạn Bến Vân Đồn, để cầu Ba Son và hầm Thủ Thiêm thành vòng khép kín.
 - Vùng chơi thò theo các cầu Rạch Chiếc, Nam Lý, Xây Dựng, Bà Cua, Phú Mỹ đủ để qua cầu rồi quay đầu. Chỗ đường xe cắt mép ngoài nằm trong `CUA_RA`.
 
@@ -128,7 +129,7 @@ Vòng và tuyến nén như của lõi: số nguyên cm, cặp đầu tuyệt đ
 ## 5. Ngưỡng
 - Bán kính khối chi tiết: high 620 m, med 520 m, low 380 m; gỡ khi xa hơn thêm 160 m; nạp trước theo hướng chạy.
 - Mục tiêu (RTX 5060 Ti, 1440 x 900): high từ 90 khung/giây ở khu dày nhất, không khung nào quá 50 ms khi chạy 100 km/h qua ranh khối; dựng một khối trong worker tới 300 ms, luồng chính nhận khối tới 5 ms mỗi khung.
-- Tải thêm lúc mở tới 2,5 MB gzip, mỗi khối tới 150 KB gzip (`kiem.mjs` kiểm). Heap không tăng mãi khi chạy vòng quanh.
+- Tải thêm lúc mở tới 4,4 MB gzip (chưa có Thủ Đức: 2,5), mỗi khối tới 150 KB gzip (`kiem.mjs` kiểm). Heap không tăng mãi khi chạy vòng quanh.
 
 ## 6. Sửa tay
 Toạ độ mét trong game. Cách ghi từng khoá nằm ở đầu file `.mjs` đọc nó.
@@ -154,6 +155,8 @@ Sửa đường xong chạy `node tools/q2/kiem-duong.mjs` (liên thông, giao c
 - Quận 1, `sua-nen.json` mục `sau`: `s` lát ngang vỉa hè (.16, thay cả dải phân cách nằm trong vòng; đường đi bộ dạng vùng trong OSM cũng thành `s`), `r` nhựa thêm vào khoảng trống, `rr` nhựa phẳng bỏ luôn vỉa hè, đảo, dải phân cách. `boOsm`, `boRao` bỏ hồ, vườn, rào mà mốc tự dựng lại.
 - `moc-*.json`: `khoet` là vòng khoét nền (miệng cầu thang ga, hồ sâu). `sua-duong.json`: `vach` thêm, `boVach` bỏ vạch qua đường; `boFb` bỏ cả cầu bộ hành lẫn bậc thang.
 - `KHONG_TRU` trong `moc/cau.js`: phần tử thứ năm bằng 1 thì `ground.js` bỏ luôn gờ và lan can mép cầu ở đoạn đó.
+- Mặt đường tính theo ô 3.840 m (`matO` trong `duong.mjs`), mối cắt trùng ranh khối. Gộp cả vùng một lần thì lâu gấp nhiều lần. Gộp, trừ các hình khít cạnh nhau (lòng đường với dải phân cách) phải đi qua `gopChac`, `truChac`: thư viện Clipper có lúc quấn sai, vỉa hè cả vùng biến mất mà không báo lỗi; hai hàm này soát diện tích sau mỗi phép.
+- `toan.keo`: số mét kéo dài hai ray metro quá ga Suối Tiên; `data.js` nối vào `W.metro`, lý trình trong `ga.js` tính âm cho đoạn này.
 - `duong.mjs` nhớ kết quả mặt đường ở `tools/.tam/q2/mat-duong.json`: hình đường, dữ liệu nhà và mã không đổi thì dùng lại, đỡ hơn một phút.
 - `khu.mjs` kiểu khu `Q` (trung tâm quận 1): khoảng trống giữa nhà là sân lát, không phải cỏ.
 - Chụp ảnh thử: phải dời người chơi tới nơi (`P.x`, `P.z`) rồi chờ khoảng 250 khung thì bản gần mới hiện; chỉ dời máy quay thì thấy bản xa.

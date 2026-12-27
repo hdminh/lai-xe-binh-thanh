@@ -12,7 +12,7 @@ import { signAtlas, phong, PHONG, rng, SGC, SGR } from '../textures.js';
 import { MB, rgb } from '../models.js';
 import { Rung } from './cay.js';
 import { MAU, anhDen } from './vat.js';
-import { napMoc } from './moc/index.js';
+import { napMoc, napMocTD } from './moc/index.js';
 import { MAI_CHE, HO_MANG, trongNhaChe } from './moc/tuyen-ngam.js';
 
 const K = 480, PX = 512, SO = 9, KHONG = () => { };
@@ -68,6 +68,10 @@ export class Khoi {
     const cot = (mau, hai) => { const L = new MB(); L.tube([0, 0, 0], [0, 7.6, 0], .1, .06, mau, 0, 8); L.box(0, .25, 0, .34, .5, .34, '#a5a49e', 0); for (const s of hai ? [1, -1] : [1]) { L.tube([0, 7.5, 0], [0, 8.35, 2.1 * s], .045, .035, mau, 0, 6); L.box(0, 8.36, 2.4 * s, .26, .1, .72, '#7b8287', 0); L.box(0, 8.3, 2.42 * s, .2, .03, .6, '#fff6e0', 4); } return L.geo(); };
     for (const [ten, mau, hai] of [['den2', '#8d9498', 1], ['den3', '#2c5a49', 0], ['den4', '#2c5a49', 1]]) { const s = new Scat(this.scene, [[cot(mau, hai), pm, true, 200]], [], 420, ten); this.scat[ten] = s; this.props.scat.push(s); }
   }
+  xaMoc(m) { try { m.xo = m.xa ? [].concat(m.xa(this.KM) || []).filter(Boolean) : []; for (const v of m.xo) this.scene.add(v); } catch (e) { console.error('mốc ' + m.id, e); m.xo = []; } }
+  // Gói mốc Thủ Đức nạp sau lúc mở: tới gần, có ai chờ chỗ đó (cho, ghim), hoặc máy khoẻ thì sau 12 giây chơi. Bản xa dựng rải ra nhiều nhịp cho khỏi khựng
+  ganTD(x, z) { return !this.xongTD && z < -1600 && x > -3600; }
+  napTD(voi = 0) { this.voiTD ||= voi; return this.tdNap ??= napMocTD().then(async L => { let t = performance.now(); for (const m of L.map(m => ({ ...m, on: null, xo: null }))) { this.xaMoc(m); this.moc.push(m); if (performance.now() - t > (this.voiTD ? 24 : 4)) { await new Promise(ok => setTimeout(ok, this.voiTD ? 0 : 30)); t = performance.now(); } } this.xongTD = 1; }); }
   async mo() {
     // bảng hiệu thật của quận 2 nằm ở atlas thứ hai. Cả vùng có hơn một nghìn tên mà ảnh chỉ đủ 516, nên ô cấp theo khối đang nạp (bienKhoi)
     const A = 4096 * this.q.sign, t = this.atlas = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.image = { data: null, width: A, height: A }; t.source.dataReady = false; t.flipY = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; this.renderer.initTexture(t); this.mat.s = signMaterial(t);
@@ -75,7 +79,7 @@ export class Khoi {
     { const g = signAtlas(this.q.sign, [], CHUNG / SGC), s = g.image.width / SGC; for (let i = 0; i < CHUNG; i++) this.veBien(i, i === CHUNG - 1, q => q.drawImage(g.image, i % SGC * s, Math.floor(i / SGC) * s / 4, s, s / 4, 0, 0, 512, 128)); g.image.width = 1; }
     this.tho = await THO.tho; for (const T of this.tho) T.nhan = d => this.nhan(T, d);
     this.moc = (await napMoc()).map(m => ({ ...m, on: null, xo: null })); const N = this.KM = { low: this.low, THREE, GB, obox, fillPoly, lin, hash, W, U, elevAt, surf, mat: { dmat: this.mat.d, fmat: this.mat.w, gmat: this.mat.g, wmat: this.mat.n, rmat: this.mat.r, smat: this.mat.s, kinh: this.mat.d } };
-    for (const m of this.moc) { try { m.xo = m.xa ? [].concat(m.xa(N) || []).filter(Boolean) : []; for (const v of m.xo) this.scene.add(v); } catch (e) { console.error('mốc ' + m.id, e); m.xo = []; } }
+    for (const m of this.moc) this.xaMoc(m);
     this.boDenLoi(await THO.den);
     if (truNgoai.length) themTuong('metro', truNgoai.flatMap(p => [p[0], p[1], p[0], p[1], -1, 6, p[2], 0]), 0, truNgoai.length); // trụ metro lõi vẽ trên đất quận 2: main.js chỉ giữ va chạm của lõi
   }
@@ -122,10 +126,11 @@ export class Khoi {
   daHien(i, j) { return this.kh.get(ko(i, j))?.tt === 5; }
   lay(x, z) { return this.kh.get(ko(Math.floor(x / K), Math.floor(z / K))); }
   sanSang(x, z) { if (cuaLoi(x, z) || !W.q2.kh.has(ko(Math.floor(x / K), Math.floor(z / K)))) return true; const b = this.lay(x, z); return !!b && b.tt >= 4; }
-  ghim(x, z, r = 250) { this.diem = [{ x, z, r }]; this.t = 0; } // giữ một vùng khác nạp sẵn (cắt cảnh, chỗ sắp dịch chuyển tới)
+  ghim(x, z, r = 250) { if (this.ganTD(x, z)) this.napTD(1); this.diem = [{ x, z, r }]; this.t = 0; } // giữ một vùng khác nạp sẵn (cắt cảnh, chỗ sắp dịch chuyển tới)
   boGhim() { this.diem = []; this.t = 0; }
   // Promise xong khi mọi khối cách (x, z) dưới r mét đã có va chạm và raster (hien = true: đã vẽ được luôn, kể cả mốc)
   cho(x, z, r = 250, hien = false) {
+    if (hien && this.ganTD(x, z)) return this.napTD(1).then(() => this.cho(x, z, r, hien));
     const can = this.quanh(x, z, r).map(q => q[0]), xong = () => can.every(k => { const b = this.kh.get(k); return b && (b.tt >= (hien ? 5 : 4) || b.hong); }) && !(hien && this.moc.some(m => m.gan && !m.hong && !m.on?.hien && this.tamMoc(m, x, z) < 0)); if (xong()) return Promise.resolve();
     return new Promise(ok => { const v = { x, z, r, xong, ok }; this.dangCho.push(v); this.xep(); const bom = () => { if (!this.dangCho.includes(v)) return; this.khung(24); this.nhipMoc(); if (this.dangCho.includes(v)) setTimeout(bom, 4); }; setTimeout(bom); });
   }
@@ -135,7 +140,7 @@ export class Khoi {
   // px, pz: chỗ xe / người; tính vận tốc để nạp trước theo hướng chạy
   update(dt, px, pz, cx = px, cz = pz) {
     U.uLampQR.value.x = cx; U.uLampQR.value.y = cz; const dx = px - this.x, dz = pz - this.z; if (dt > 0 && Math.abs(dx) + Math.abs(dz) < 12) { const k = Math.min(1, dt * 3); this.vx += (dx / dt - this.vx) * k; this.vz += (dz / dt - this.vz) * k; } else if (Math.abs(dx) + Math.abs(dz) >= 12) { this.vx = this.vz = 0; this.t = 0; }
-    this.x = px; this.z = pz; this.cx = cx; this.cz = cz; if ((this.t -= dt) <= 0) { this.t = .25; this.xep(); }
+    this.x = px; this.z = pz; this.cx = cx; this.cz = cz; if ((this.t -= dt) <= 0) { this.t = .25; this.xep(); if (!this.tdNap && (this.ganTD(px, pz) || !this.low && (this.ranhTD = (this.ranhTD || 0) + .25) > 12)) this.napTD(); }
     // mỗi khung một việc nặng: có bước của mốc thì khối nhường, bóng xa vẽ lại sau cùng
     const d = this.nhipMoc(), gap = this.dangCho.length > 0; if (d < 2 || gap) this.khung(gap ? 12 : 3.5); if ((this.tb -= dt || .016) <= 0 && d < 2 && this.bongMoi.length) { this.tb = .4; this.sky.themCasters(this.bongMoi.splice(0)); }
   }

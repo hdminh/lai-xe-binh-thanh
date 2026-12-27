@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ClipperLib from 'clipper-lib';
-import { docTho, GON, BU } from './tho.mjs';
+import { docTho, GON, BU, TD, CO_TD } from './tho.mjs';
 
 const TAY = fileURLToPath(import.meta.url), GOC = path.resolve(path.dirname(TAY), '../..');
 const CU = path.join(GOC, 'game/data');
@@ -50,9 +50,21 @@ const DAI_CAU = [
   { ten: 'Bà Cua (Võ Chí Công)', p: [[7440, 2440], [7660, 2240], [7790, 2330], [7560, 2560]] },
   { ten: 'Phú Mỹ', p: [[3100, 6180], [2620, 6460], [1730, 6960], [1840, 7150], [2740, 6680], [3220, 6450]] },
 ];
+// Thủ Đức: ranh phường chạy giữa xa lộ, giữa quốc lộ 1, giữa sông. Lấy trọn cả hai bên đường theo tim đường OSM: [thẻ highway, tên, hộp, nửa bề rộng dải]
+const DAI_DUONG = [
+  { re: /^(trunk|secondary|primary)(_link)?$/, ten: /Xa lộ Hà Nội|Võ Nguyên Giáp/, hop: [4400, -8600, 10960, -1640], r: 95 },
+  { re: /^trunk(_link)?$/, ten: /./, hop: [3380, -8200, 5000, -7850], r: 80 },   // quốc lộ 1 qua Bình Đường (Dĩ An), cầu vượt Sóng Thần
+  { re: /^trunk(_link)?$/, ten: /./, hop: [8350, -6900, 9000, -6350], r: 60 },   // nút Trạm 2
+  { re: /^trunk$/, ten: /./, hop: [-430, -6700, 300, -6300], r: 55 },            // cầu Bình Phước sang quận 12
+  { re: /^trunk$/, ten: /./, hop: [-520, -7500, 60, -7200], r: 50 },             // cầu Vĩnh Bình
+];
+// Làng đại học: phần bên Dĩ An (Đông Hòa). Từ quốc lộ 1 lên hết ký túc xá khu B, cụm Hồ Đá, tới con đường bao phía bắc (kể cả một dãy nhà bên kia đường), xuống xa lộ
+const KHUON_THD = [[6900, -7180], [7000, -7700], [7120, -8300], [7000, -8600], [6590, -9050], [6670, -9400], [6672, -9468], [6800, -9468], [6810, -9410], [7360, -9420], [7600, -9190], [7860, -9170], [8050, -9240], [8590, -9430], [8680, -9960], [8900, -10000], [9250, -9930], [9690, -9840], [9810, -9650], [10030, -9390], [10300, -9255], [10520, -9140], [10770, -8900], [10780, -8700], [10150, -7600], [9000, -7180], [7900, -7060]];
+// Khu du lịch Suối Tiên và một dãy nhà quanh hàng rào (Tăng Nhơn Phú, quận 9 cũ): từ xa lộ xuống, tây theo đường Nam Cao, đông theo hẻm 82 đường 138
+const KHUON_ST = [[8860, -6720], [8880, -6600], [8990, -6420], [9130, -6280], [9190, -6140], [9290, -6010], [9390, -5930], [9480, -5960], [9600, -6040], [9690, -6000], [9780, -6110], [9890, -6230], [9810, -6420], [9710, -6470], [9700, -6700], [9710, -7000], [9600, -7160], [9400, -7100], [9100, -6980]];
 // Kênh nhánh phía bờ đối diện: cắt bỏ khỏi mặt sông [x0, z0, x1, z1] (Rạch Chiếc nhánh bắc và nhánh đông, Kênh Tẻ, rạch cảng Tân Thuận)
 const CAT_KENH = [[3400, -2400, 4235, -1330], [6770, -1500, 7600, -700], [100, 5075, 700, 5800], [2085, 3300, 2270, 4300]];
-const MEP = [-3360, -2400, 10560, 7200]; // mép ngoài cùng của vùng chơi, bội số 480
+const MEP = [-3360, CO_TD ? -11040 : -2400, CO_TD ? 11040 : 10560, 7200]; // mép ngoài cùng của vùng chơi, bội số 480
 const LE = 60;          // lề đất quanh ranh ba phường
 const SONG = 700;       // lấy mặt nước kề bên trong khoảng này (đủ hết bề rộng sông Sài Gòn; Đồng Nai cắt giữa dòng)
 const BO = 20;          // dải bờ đối diện
@@ -121,6 +133,11 @@ export function vongOsm(e) {
   const f = tr => noi((e.members || []).filter(m => m.type === 'way' && m.geometry && (m.role === 'inner') === tr).map(m => L(m.geometry)));
   return { o: f(false), i: f(true) };
 }
+const daiDuong = E => [[chuan(KHUON_THD)], [chuan(KHUON_ST)], ...DAI_DUONG.map(d => {
+  const co = new C.ClipperOffset(2, .25 * S), o = new C.Paths(), H = d.hop;
+  for (const e of E) { const t = e.tags || {}; if (e.type !== 'way' || !d.re.test(t.highway || '') || !d.ten.test(t.name || (d.ten.source === '.' ? 'x' : ''))) continue; let l = []; const them = () => { if (l.length > 1) co.AddPath(l.map(toC), C.JoinType.jtRound, C.EndType.etOpenRound); l = []; }; for (const q of e.geometry || []) { const p = q && P(q.lon, q.lat); if (p && p[0] > H[0] && p[0] < H[2] && p[1] > H[1] && p[1] < H[3]) l.push(p); else them(); } them(); }
+  co.Execute(o, d.r * S); return o;
+})];
 export const laNuoc = t => t.natural === 'water' || t.waterway === 'riverbank' || t.waterway === 'dock';
 
 // ---------- tính ----------
@@ -140,11 +157,11 @@ function tinh() {
   // 2. Ranh bậc thang: đường ngắn nhất theo cạnh ô 160 m từ cửa Rạch Chiếc (mép đông hình lõi) vòng theo sông Sài Gòn tới mép nam hộp lõi, chỉ đi trên nước, xa bờ
   const gia = (a, b) => { // phạt nặng mỗi mét chạm đất, phạt nhẹ khi gần bờ
     const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); let s = 0;
-    for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = Math.min(bz1 - .5, Math.max(bz0 + .5, a[1] + (b[1] - a[1]) * k / n)), d = toiBo(x, z); s += d < 0 ? 1e4 : d === 0 ? 500 : 1 + Math.max(0, 70 - d) * .15; }
+    for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = Math.min(bz1 - .5, Math.max(bz0 + .5, a[1] + (b[1] - a[1]) * k / n)), d = toiBo(x, z); s += d < 0 ? 1e4 : d === 0 ? (CO_TD && !trongThe(x, z) ? 25 : 500) : 1 + Math.max(0, 70 - d) * .15; }
     return s * 2;
   };
   const i0 = Math.ceil(bx0 / O), i1 = Math.floor(bx1 / O), j0 = Math.ceil(bz0 / O), j1 = Math.floor(bz1 / O), kh = (i, j) => i + ',' + j, dst = new Map(), tr = new Map(), cho = [];
-  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (i * O > 3500 && j * O > -1700 && j * O < -1000 && toiBo(i * O, j * O) > 0 && !trongThe((i + 1) * O, j * O)) { dst.set(kh(i, j), 0); cho.push([i, j]); } // chỗ bắt đầu: hai bên gặp nhau ở mép đông hình lõi
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (CO_TD ? j * O < -3700 && i * O < -1000 && toiBo(i * O, j * O) > 0 && !trongThe(i * O, (j - 1) * O) : i * O > 3500 && j * O > -1700 && j * O < -1000 && toiBo(i * O, j * O) > 0 && !trongThe((i + 1) * O, j * O)) { dst.set(kh(i, j), 0); cho.push([i, j]); } // chỗ bắt đầu: hai bên gặp nhau ở mép đông hình lõi
   for (; cho.length;) {
     cho.sort((a, b) => dst.get(kh(...b)) - dst.get(kh(...a)));
     const [i, j] = cho.pop(), d0 = dst.get(kh(i, j));
@@ -159,7 +176,7 @@ function tinh() {
   for (let i = i0; i <= i1; i++) { const d = (dst.get(kh(i, j1)) ?? 1e12) + gia([i * O, j1 * O], [i * O, bz1]); if (d < tot) { tot = d; cuoi = [i, j1]; } }
   const bac = [[cuoi[0] * O, bz1]];
   for (let q = cuoi; q; q = tr.get(kh(...q))) bac.push([q[0] * O, q[1] * O]);
-  bac.push([Math.ceil(bx1 / O) * O + O, bac.at(-1)[1]]); bac.reverse(); // kéo ngang ra khỏi hộp bao
+  if (CO_TD) while (bac.at(-1)[1] > (j0 - 2) * O) bac.push([bac.at(-1)[0], bac.at(-1)[1] - O]); else bac.push([Math.ceil(bx1 / O) * O + O, bac.at(-1)[1]]); bac.reverse(); // kéo thẳng ra khỏi hộp bao (có Thủ Đức: ranh vào từ mép bắc, theo giữa sông vòng hết Thanh Đa)
   const ranh = bac.filter((p, k) => !k || k === bac.length - 1 || (bac[k - 1][0] === p[0]) !== (bac[k + 1][0] === p[0])); // bỏ điểm thẳng hàng
 
   // 3. Ô lõi giữ = loang từ ô (0, 0), không qua ranh, chỉ ô có đất nước của hình lõi. Còn lại trong hộp là tắt
@@ -182,11 +199,11 @@ function tinh() {
 
   // 4. Vùng chơi = ba phường + lề + mặt sông kề bên + dải quận 1 + dải cầu, trừ phần lõi giữ
   const phuong = hop(...docTho('ranh.json').map(d => (d.g.type === 'Polygon' ? [d.g.coordinates] : d.g.coordinates).map(p => chuan(p[0].slice(0, -1).map(c => P(c[0], c[1]))))));
-  const E = docOsm(), khungN = vuong(-3000, -3200, 11500, 8200);
+  const E = docOsm(), khungN = vuong(-3000, CO_TD ? -11500 : -3200, 11500, 8200);
   const nuoc = hop(...E.filter(e => e.type !== 'node' && laNuoc(e.tags || {})).map(e => { const v = vongOsm(e); return giao(tru(hop(v.o.map(chuan)), v.i.map(chuan)), khungN); }));
   // chỉ lấy sông rộng từ 50 m: co rồi nở để rụng kênh nhỏ ăn sâu vào quận khác
   const song = tru(giao(no(no(giao(nuoc, no(phuong, SONG)), -25), 25.5), nuoc), CAT_KENH.flatMap(q => vuong(...q)));
-  let v = hop(no(phuong, LE), no(song, BO), [chuan(DAI_Q1)], DAI_CAU.map(d => chuan(d.p)));
+  let v = hop(no(phuong, LE), no(song, BO), [chuan(DAI_Q1)], DAI_CAU.map(d => chuan(d.p)), ...(CO_TD ? daiDuong(E) : []));
   v = v.filter(p => { const a = C.Clipper.Area(p) / S / S; return a > 0 ? dt(giao([p], phuong)) > 0 : a < -5e4; }); // bỏ mảnh không dính quận 2 (ao, nhánh sông khác), lấp lỗ dưới 5 ha
   v = tru(giao(v, vuong(...MEP)), loi);
   v = tru(C.Clipper.CleanPolygons(v, .6 * S), loi);
@@ -279,7 +296,7 @@ function tinh() {
   return { wb: [Math.floor(tong[0] / K) * K, Math.floor(tong[1] / K) * K, Math.ceil(tong[2] / K) * K, Math.ceil(tong[3] / K) * K], vung, loi: daGiac(loi), phuong: daGiac(phuong), ranh, tat: T, khoi, vanh, vanhLoi, noi: [...noi.values()], canhLo, cuaRa };
 }
 
-const NGUON = [TAY, ...['ranh.json', 'osm.json', 'osm-q1.json', 'osm-vanh.json'].map(f => path.join(GON, f)), path.join(BU, 'osm.json'), ...['ground.json', 'roads.json', 'buildings.json', 'meta.json'].map(f => path.join(CU, f))];
+const NGUON = [TAY, ...['ranh.json', 'osm.json', 'osm-q1.json', 'osm-vanh.json'].map(f => path.join(GON, f)), path.join(BU, 'osm.json'), ...(CO_TD ? ['ranh.json', 'osm.json', 'osm-vanh.json'].map(f => path.join(TD, f)) : []), ...['ground.json', 'roads.json', 'buildings.json', 'meta.json'].map(f => path.join(CU, f))];
 const DEM = path.join(GOC, 'tools/.tam/q2/vung.json'), dau = NGUON.map(f => { const s = fs.statSync(f); return path.basename(f) + ':' + s.size + ':' + Math.round(s.mtimeMs); }).join('|');
 let V = null;
 try { const d = docJ(DEM); if (d.dau === dau) V = d; } catch { /* chưa có */ }

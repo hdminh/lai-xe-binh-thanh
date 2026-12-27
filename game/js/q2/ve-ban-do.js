@@ -186,7 +186,7 @@ export const SONG = [
   ['Rạch Kỳ Hà', 6420, 4000, -.6, .4, 12], ['Rạch Bà Cua', 8217, 2663, 0, .4, 12], ['Rạch Mương Kinh', 5297, 500, 1.5, .55, 11], ['Rạch Thị Nghè', -800, 1640, -.1, .4, 12], ['Rạch Thị Nghè', -1543, 1052, .21, .4, 12], ['Rạch Văn Thánh', -318, 820, 1.4, .8, 11], ['Kinh Thanh Đa', -88, -1575, .95, .4, 12], ['Rạch Bến Nghé', -1367, 3798, -.4, .4, 12], ['Kênh Tẻ', -796, 5538, 0, .3, 12],
 ];
 // Tên vùng ngoài khu chơi, chỉ để định hướng khi thu nhỏ
-const NGOAI = [['Quận 1', -1750, 2800], ['Quận 4', -500, 4900], ['Quận 7', 700, 6250], ['Thủ Đức', 6900, -1900], ['Nhơn Trạch', 8400, 6350], ['Phú Hữu', 9250, 1500], ['Gò Vấp', -3150, -2350], ['Phú Nhuận', -3330, 640]];
+const NGOAI = [['Quận 1', -1750, 2800], ['Quận 4', -500, 4900], ['Quận 7', 700, 6250], ['Phước Long', 6900, -1900], ['Tăng Nhơn Phú', 8300, -4600], ['Dĩ An', 6300, -11000], ['Thuận An', 1300, -11200], ['An Phú Đông', -2700, -6000], ['Nhơn Trạch', 8400, 6350], ['Phú Hữu', 9250, 1500], ['Gò Vấp', -3150, -2350], ['Phú Nhuận', -3330, 640]];
 const DAT = { 'Thạnh Mỹ Tây': [-120, -230], 'Thảo Điền': [2150, -1000], 'Thủ Thiêm': [500, 2250], 'An Khánh': [2150, 1250], 'An Phú': [3650, 760], 'Thạnh Mỹ Lợi': [4500, 4300], 'Cát Lái': [7500, 3560], 'Bình Trưng Đông': [6650, 2350], 'Bình Trưng Tây': [4950, 2350], 'Rạch Chiếc': [4900, -700], 'Khu công nghiệp Cát Lái': [6300, 4950], 'Cảng Cát Lái': [8750, 4080], 'Bến phà Cát Lái': [7850, 4930], 'Ba Son': [-1150, 2100], 'Bến Bạch Đằng': [-1160, 3050] }; // chỗ đặt chữ cho thoáng
 const BO = new Set(['Công viên bờ sông Thủ Thiêm', 'Bến Vân Đồn', 'Đại lộ Võ Văn Kiệt', 'Cầu Phú Mỹ']); // đã có nhãn đường, nhãn cầu, địa danh
 // Danh sách tên khu: { n, x, z, h: hạng 0 lớn .. 2 nhỏ, 3 vùng ngoài }

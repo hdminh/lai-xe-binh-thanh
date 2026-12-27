@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { TAT, KHOI, VANH, K, O, W_B, WB, chu, phanVung, trongVung, un } from './vung.mjs';
 import { CE, LE, NR, docJ, docMeta, dauLoi, NHAY } from './xuat.mjs';
-import { GON } from './tho.mjs';
+import { GON, CO_TD } from './tho.mjs';
 
 const GOC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), CU = path.join(GOC, 'game/data');
 const co = (t, m) => process.argv.find(a => a.startsWith(`--${t}=`))?.slice(t.length + 3) ?? m, RA = path.resolve(co('ra', path.join(CU, 'q2'))), DIEM = +co('diem', 100000);
@@ -134,7 +134,7 @@ const trang = new Map();
 // ---------- cỡ ----------
 {
   const L = [...khoi.entries()].map(([k, v]) => [v.gz, k]).sort((a, b) => b[0] - a[0]); for (const q of L) if (q[0] > 150e3) sai('co', `khối ${q[1]} ${(q[0] / 1e3).toFixed(0)} KB`);
-  const dau = ['toan.json', 'xa.json', 'xa.bin'].map(f => [f, gz(fs.readFileSync(path.join(RA, f)))]), t = dau.reduce((s, q) => s + q[1], 0); if (t > 2.5e6) sai('co', 'nạp đầu ' + (t / 1e6).toFixed(2) + ' MB');
+  const dau = ['toan.json', 'xa.json', 'xa.bin'].map(f => [f, gz(fs.readFileSync(path.join(RA, f)))]), t = dau.reduce((s, q) => s + q[1], 0); if (t > (CO_TD ? 4.4e6 : 2.5e6)) sai('co', 'nạp đầu ' + (t / 1e6).toFixed(2) + ' MB');
   let th = 0; for (const f of fs.readdirSync(GON)) { const n = fs.statSync(path.join(GON, f)).size; th += n; if (n > 45e6) sai('co', f + ' ' + (n / 1e6).toFixed(1) + ' MB'); } if (th > 60e6) sai('co', 'data/q2 ' + (th / 1e6).toFixed(1) + ' MB');
   xong('cỡ (gzip)', 'co', `khối lớn nhất ${(L[0][0] / 1e3).toFixed(0)} KB (${L[0][1]}), trung vị ${(L[L.length >> 1][0] / 1e3).toFixed(0)} KB, cả thảy ${(L.reduce((s, q) => s + q[0], 0) / 1e6).toFixed(1)} MB; nạp đầu ${(t / 1e6).toFixed(2)} MB (${dau.map(q => q[0] + ' ' + (q[1] / 1e3).toFixed(0) + ' KB').join(', ')}); data/q2 ${(th / 1e6).toFixed(1)} MB`);
 }

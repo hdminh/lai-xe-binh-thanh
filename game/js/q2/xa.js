@@ -9,7 +9,9 @@ import { fillPoly, waterMaterial } from '../ground.js';
 import { surf } from '../props.js';
 import { glowTex } from '../textures.js';
 
-const K = 480, KL = 960, N0 = 16, HIEN = 63; // ô (63, 63) của uAn không bao giờ ẩn: phần ngoài vùng chơi
+const K = 480, KL = 960, N0 = 30, HIEN = 63; // N0: độ lệch để số khối âm vào được ảnh 64 x 64 (nay i -12..27, j -26..19)
+const NGOAI = [-9600, -17280, 18240, 15360]; // phải bằng NGOAI trong tools/q2/xa.mjs
+// ô (63, 63) của uAn không bao giờ ẩn: phần ngoài vùng chơi
 const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const un = a => { const o = []; let x = 0, z = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; o.push([x / 10, z / 10]); } return o; };
 const { floor, min, max, hypot, round, abs } = Math;
@@ -27,8 +29,8 @@ export function nhanXa(d) { if (!d || !W.q2) return null; W.q2.vanh = new Set(d.
 
 // ---------- màu nước theo vùng: ảnh nhỏ phủ cả thế giới, mỗi điểm một ô 160 m; quanh ô của lõi giữ màu của lõi ----------
 export function anhNuoc(d) {
-  const [x0, z0, x1, z1] = [-9600, -9600, 18240, 15360], w = 174, h = 156, a = new Uint8Array(w * h * 4), xaL = new Map(), goc = [0x4f, 0x52, 0x38], NM = d.nuoc.map(([x, z, r, m]) => [x, z, r, parseInt(m.slice(1, 3), 16), parseInt(m.slice(3, 5), 16), parseInt(m.slice(5, 7), 16)]);
-  for (const t of W.tiles) if (!t.tat) for (let p = -3; p <= 3; p++) for (let q = -3; q <= 3; q++) { const k = (t.j + 60 + q) * w + t.i + 60 + p, l = 160 * hypot(max(abs(p) - .5, 0), max(abs(q) - .5, 0)); if (!(xaL.get(k) <= l)) xaL.set(k, l); } // cách ô lõi gần nhất bao xa
+  const [x0, z0, x1, z1] = NGOAI, w = (x1 - x0) / 160, h = (z1 - z0) / 160, i0 = -x0 / 160, j0 = -z0 / 160, a = new Uint8Array(w * h * 4), xaL = new Map(), goc = [0x4f, 0x52, 0x38], NM = d.nuoc.map(([x, z, r, m]) => [x, z, r, parseInt(m.slice(1, 3), 16), parseInt(m.slice(3, 5), 16), parseInt(m.slice(5, 7), 16)]);
+  for (const t of W.tiles) if (!t.tat) for (let p = -3; p <= 3; p++) for (let q = -3; q <= 3; q++) { const k = (t.j + j0 + q) * w + t.i + i0 + p, l = 160 * hypot(max(abs(p) - .5, 0), max(abs(q) - .5, 0)); if (!(xaL.get(k) <= l)) xaL.set(k, l); } // cách ô lõi gần nhất bao xa
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = x0 + (i + .5) * (x1 - x0) / w, z = z0 + (j + .5) * (z1 - z0) / h; let s = 1e-9, c = [0x55 * s, 0x56 * s, 0x47 * s];
     for (const q of NM) { const e = ((x - q[0]) ** 2 + (z - q[1]) ** 2) / (q[2] * q[2]); if (e > 6) continue; const k = Math.exp(-e * 3) / (q[2] * q[2]) * 1e4; s += k; for (let t = 0; t < 3; t++) c[t] += q[3 + t] * k; }

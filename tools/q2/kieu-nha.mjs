@@ -1,7 +1,7 @@
 // Kiểu nhà quận 2: khu, kiểu theo khu, bảng kn (màu tường, mái, kính), màu cho khối cảnh xa, lọc chữ biển hiệu, loại cửa vào.
 // Nguồn: ảnh đường phố và ảnh vệ tinh xem bằng mắt 12/2026, thông tin dự án đã công bố. [SUY] = suy ra, chưa có ảnh từng căn.
 import { mauNha } from '../../game/js/q2/nha2.js';
-import { khuDuong } from './kieu-duong.mjs';
+import { khuDuong, laThuDuc } from './kieu-duong.mjs';
 
 // ---------- hàm băm: phải giống hệt game/js/data.js ----------
 export const hash = (a, b = 0) => {
@@ -20,6 +20,7 @@ export const KHU_DT = {
   w1424995574: { k: 'palm', pho: 'palm', villa: 'palmvilla' },
   w1078097939: { k: 'ventura', pho: 'ventura', villa: 'ventura' },
   w1242486508: { k: 'lancaster', villa: 'lancaster' },
+  w1424412922: { k: 'vanphuc', pho: 'vanphuc', villa: 'vanphuc', tang: 5 }, // Vạn Phúc: nhà phố 5 tầng trắng kem kiểu tân cổ điển
 };
 // Khu đồng bộ chưa có ranh OSM, ranh vẽ theo ảnh vệ tinh: Phố Đông / Kiến Á ở Cát Lái (dãy phố mái bằng trắng, biệt thự mái xám đen)
 export const CUM_LK = [{ k: 'phodong', pho: 'phodong', villa: 'lakevilla', p: [[6860, 3740], [6990, 3480], [7130, 3440], [7310, 3640], [7120, 3800], [6950, 4000], [6870, 3920]] }];
@@ -29,7 +30,7 @@ const trong = (h, x, z) => x >= h[0] && x <= h[2] && z >= h[1] && z <= h[3];
 // Bình Trưng cũ và ven phà Cát Lái: nhà ống tự phát dày, chỗ được chia dãy
 const DAY = [[3950, 1050, 7350, 2950], [7350, 4350, 8150, 5250], [5150, 2950, 6300, 3250]];
 const THAO_DIEN_PHO = [[1250, -650, 2150, 210]];
-export const khuDay = (x, z) => DAY.some(h => trong(h, x, z)) || THAO_DIEN_PHO.some(h => trong(h, x, z));
+export const khuDay = (x, z) => laThuDuc(x, z) || DAY.some(h => trong(h, x, z)) || THAO_DIEN_PHO.some(h => trong(h, x, z));
 export const khuNha = khuDuong;
 
 // ---------- bảng kiểu nhà ----------
@@ -43,6 +44,7 @@ export const KN = {
   // compound Thảo Điền: mỗi đường một tông mái cam đất
   tulip: { k: 'ngoi', c: '#f0e6d2', m: 'ngoi', mc: '#a8644a' }, violet: { k: 'ngoi', c: '#f4efe4', m: 'ngoi', mc: '#9c5f4a' }, lotus: { k: 'ngoi', c: '#efe0c4', m: 'ngoi', mc: '#a86c4e' },
   lily: { k: 'ngoi', c: '#f2ead9', m: 'ngoi', mc: '#985842' }, orchid: { k: 'ngoi', c: '#ecdcb8', m: 'ngoi', mc: '#a5684c' }, cherry: { k: 'ngoi', c: '#f3ecdc', m: 'ngoi', mc: '#8e5d4a' },
+  vanphuc: { k: 'tancodien', c: '#f0e9da', m: 'bang', mc: '#a9a59b' },
   silo: { k: 'btong', c: '#b9b6ae', mc: '#a5a29a', kinh: '#8f9294', chop: 'phang' }, // silo, tháp máy trong nhà máy
   bon: { c: '#cdc8b8', mc: '#b9b4a6' }, // bồn dầu
   // xưởng, kho: tôn xám xanh, vài nhà xanh lá, đỏ gạch (H trong bảng khu)

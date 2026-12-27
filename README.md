@@ -1,6 +1,6 @@
-# Lái xe Bình Thạnh và Quận 2
+# Lái xe Bình Thạnh, Quận 1 và Thủ Đức
 
-Game thế giới mở chạy trên trình duyệt, dựng cả quận Bình Thạnh cũ và quận 2 cũ (TP.HCM) từ bản đồ thật, theo hiện trạng tháng 12/2026.
+Game thế giới mở chạy trên trình duyệt, dựng trung tâm quận 1, quận Bình Thạnh cũ, quận 2 cũ và quận Thủ Đức cũ kèm trọn làng đại học (TP.HCM) từ bản đồ thật, theo hiện trạng tháng 12/2026.
 
 Chơi: https://hdminh.github.io/lai-xe-binh-thanh/
 
@@ -51,6 +51,8 @@ Rồi mở http://localhost:5181 .
 | `tools/height2023.*` (cao độ nhà 2023) | Google Open Buildings 2.5D Temporal, đã xử lý lại | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `game/js/mocosm.js`, `game/js/mocschool.js` | hình bao từ OpenStreetMap, Overture Maps; cao độ từ Google Open Buildings 2.5D | ODbL 1.0, phần cao độ CC BY 4.0 |
 | `data/q1/*` (trung tâm quận 1, đã lọc) | OpenStreetMap 23/12/2026, Overture Maps 2026-12-16.0 (hình bao nhà, địa điểm), Google Open Buildings 2.5D Temporal (cao độ) | ODbL 1.0; địa điểm CDLA Permissive 2.0, phần của Foursquare theo Apache 2.0; cao độ CC BY 4.0 |
+| `game/data/q2/*`, phần Thủ Đức | OpenStreetMap 27/12/2026, Overture Maps 2026-12-16.0 (hình bao nhà, địa điểm, ranh phường), Google Open Buildings 2.5D Temporal (cao độ) | như dòng trên |
+| `game/js/q2/moc/td-*.js` | Hình bao OpenStreetMap; dáng, màu nhìn từ ảnh báo, Wikimedia Commons, Flickr, trang của trường; vị trí sân, mái đối chiếu bằng mắt với ảnh vệ tinh Esri World Imagery (không lưu ảnh) | hình bao như dòng trên |
 | `game/data/q2/*` (quận 2) | sinh ra bằng `tools/q2/build.mjs` từ OpenStreetMap, Overture Maps và Google Open Buildings 2.5D Temporal; địa điểm từ Overture Maps và OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); địa điểm Overture CDLA Permissive 2.0, phần của Foursquare theo Apache 2.0 |
 | `game/data/roads.json`, `buildings.json`, `ground.json`, `meta.json`, `l81.json` | sinh ra từ các nguồn trên bằng `tools/build.mjs`, `tools/l81.mjs` | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 

@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CO_TD } from './tho.mjs';
 import { WB, VUNG, LOI, TAT, KHOI, K, P, chu, docOsm, un } from './vung.mjs';
 
 const TAY = fileURLToPath(import.meta.url), DAY = path.dirname(TAY), GOC = path.resolve(DAY, '../..');
@@ -78,9 +79,9 @@ export function toTrang(k, tr, nha) { // k: các khối { t }, tr: máng hầm h
 // ---------- địa điểm OSM: cùng luật với build.mjs cũ, chỉ phần quận 2 ----------
 const MA_TOA = /^(?:(?:(?:block|khối|lô|nhà|tháp|toà|tòa|khu)\s*)?[a-z]{0,2}[\s.]?\d{0,3}[a-z]?(?:\s*[-,]\s*|$))+$/i;
 // điểm nhạy cảm (cơ quan công lực, ngoại giao, massage, phòng khám...): không hiện tên trên bản đồ
-export const NHAY = (n, k = '') => /^(police|police_station|embassy|military_site|love_hotel|massage|tobacco|childcare|social_facility|nursing_home|doctors|viewpoint)$/.test(k) || /nhà riêng|công an|cảnh vệ|cảnh sát|canh sat|\bcong an\b|bộ tư lệnh|quân đội|quân sự|biên phòng|lãnh sự|lanh su quan|consulat|đại sứ quán|embassy of|xuất nhập cảnh|tiểu đoàn|massage|vape|dưỡng lão|mồ côi|\bweed\b|\bkush\b|cannabis|marijuana|cần sa/i.test((n || '').normalize('NFC'));
+export const NHAY = (n, k = '') => /^(police|police_station|embassy|military_site|love_hotel|massage|tobacco|childcare|social_facility|nursing_home|doctors|viewpoint)$/.test(k) || /nhà riêng|công an|cảnh vệ|cảnh sát|an ninh nhân dân|quốc phòng|quân sự|canh sat|\bcong an\b|bộ tư lệnh|quân đội|quân sự|biên phòng|lãnh sự|lanh su quan|consulat|đại sứ quán|embassy of|xuất nhập cảnh|tiểu đoàn|massage|vape|dưỡng lão|mồ côi|\bweed\b|\bkush\b|cannabis|marijuana|cần sa/i.test((n || '').normalize('NFC'));
 // chữ lấy nguyên từ nguồn có chỗ gõ sai: chỉ sửa chữ, không đổi số thứ tự tên
-const suaDuong = s => s.normalize('NFC').replace(/^(Đương|Dường|Đướng|đường)(?= )/, 'Đường').replace(/^(Hèm|Hem|Hém)(?= )/, 'Hẻm').replace('Nguyễn Địa Lộ', 'Nguyễn Địa Lô');
+const suaDuong = s => s.normalize('NFC').replace(/^(Đương|Dường|Đướng|đường)(?= )/, 'Đường').replace(/^(Hèm|Hem|Hém)(?= )/, 'Hẻm').replace('Nguyễn Địa Lộ', 'Nguyễn Địa Lô').replace(/^hẻm (?=\d)/, 'Hẻm ').replace(/^Quốc Lộ 1A, KP\.Bình Đường$/, 'Quốc lộ 1').replace(/, KP\.\d+$/, '').replace(/^Đường (?=(Quốc lộ 13 cũ|Đỗ Mười|Phạm Văn Đồng|Kha Vạn Cân|Võ Văn Ngân)$)/, '').replace(/^Tạm Nhánh (\d)$/, 'Nhánh $1 nút Thủ Đức').replace(/^(N\d) Nút Giao Thông Thủ Đức$/, 'Nhánh $1 nút Thủ Đức').replace(/(Hẻm [\d\/A-Z]+) đường (?=\S)/, '$1 Đường ');
 const suaDiem = s => s.normalize('NFC').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/Qúa/g, 'Quá').replace(/Qùy/g, 'Quỳ').replace('Keò', 'Kèo').replace('Măt', 'Mặt').replace(/^office_\s*/i, '').replace(/\s*st(?:ories|roies)\s*\d+$/i, '').replace(/\s+/g, ' ').trim();
 function diaDiem() {
   const L = [];
@@ -110,7 +111,7 @@ const BIEN = {
 function ga() {
   const s = fs.readFileSync(path.join(GOC, 'game/js/q2/moc/ga.js'), 'utf8'), so = '(-?[\\d.]+)';
   const L = [...s.matchAll(new RegExp(`\\{ id: '(\\w+)', ten: '([^']+)', ngan: '[^']+', x: ${so}, z: ${so}, u: \\[${so}, ${so}\\], ke: '(canh|giua)'`, 'g'))].map(m => ({ id: 'ga-' + m[1], ten: m[2], x: +m[3], z: +m[4], ux: +m[5], uz: +m[6], ke: m[7] }));
-  if (L.length !== 3) throw Error('không đọc được bảng ga trong moc/ga.js: thấy ' + L.length + ', cần 3');
+  const can = CO_TD ? 9 : 3; if (L.length < can) throw Error('không đọc được bảng ga trong moc/ga.js: thấy ' + L.length + ', cần ' + can);
   return L;
 }
 
@@ -142,12 +143,12 @@ export function xuat(ra = RA) {
   bao(`${khoi.length} khối, ${(tong / 1e6).toFixed(1)} MB`);
 
   const toan = {
-    v: 1, loi: dauLoi(M), wb: WB, k: K, vung: VUNG.map(p => p.map(ring)), tat: TAT, khoi: KHOI.map(q => [q[0], q[1]]),
+    v: 1, loi: dauLoi(M), wb: WB, k: K, ...(CO_TD ? { keo: 170 } : {}), vung: VUNG.map(p => p.map(ring)), tat: TAT, khoi: KHOI.map(q => [q[0], q[1]]),
     names: d.names.map(suaDuong), node: d.node, roads: d.roads, sig: d.sig,
     kd: d.kd.map(q => ({ ...q, cay: null })), // cây phố đã có trong tr của từng khối
     kn: h.kn, cross: d.cross, bus: d.bus.map(b => NHAY(b[2]) ? [b[0], b[1], ''] : b), poi: diaDiem(), sn: h.sn.map(s => BIEN[s] || s.replace(/\s*-+$/, '')), fb: d.fb, tr, isl: d.isl, pit: n.pit, khu: n.khu, nuoc: n.nuoc, ga: ga(), cu: d.cu, cua: h.cua,
   };
-  const gop = new Set(['v', 'loi', 'wb', 'k', 'tat', 'khoi', 'node', 'nuoc', 'names', 'sn']); // mảng ngắn hoặc toàn số: để một dòng
+  const gop = new Set(['v', 'loi', 'wb', 'k', 'keo', 'tat', 'khoi', 'node', 'nuoc', 'names', 'sn']); // mảng ngắn hoặc toàn số: để một dòng
   fs.writeFileSync(path.join(ra, 'toan.json'), '{' + Object.entries(toan).map(([k, v]) => `"${k}":` + (gop.has(k) ? JSON.stringify(v) : dong(v))).join(',\n') + '}\n');
   const moc = docMoc().map(({ id, x, z, r, xoa }) => ({ id, x, z, r, xoa: xoa || [] }));
   fs.writeFileSync(path.join(ra, 'moc.json'), dong(moc) + '\n');

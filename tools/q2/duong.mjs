@@ -1,6 +1,6 @@
 // Đồ thị đường, cao độ cầu hầm và mặt đường quận 2, dựng từ OpenStreetMap theo cách của tools/build.mjs.
 //
-//   node tools/q2/duong.mjs            -> tools/.tam/q2/duong.json (khoảng 1 phút)
+//   node tools/q2/duong.mjs            -> tools/.tam/q2/duong.json (khoảng 1,5 phút, bốn luồng; Q2_LUONG đổi số luồng)
 //   node tools/q2/kiem-duong.mjs       -> kiểm liên thông, giao cắt, dốc
 //   import { docDuong } from './duong.mjs'   -> dữ liệu đã giải nén ra mét
 //
@@ -18,9 +18,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { Worker, isMainThread, workerData, receiveMessageOnPort, MessageChannel } from 'node:worker_threads';
 import ClipperLib from 'clipper-lib';
 import { P, VUNG, LOI, NOI, CANH_LO, chu, docOsm, vongOsm, un } from './vung.mjs';
-import { docTho } from './tho.mjs';
+import { docTho, CO_TD } from './tho.mjs';
 import { boDau, rong, viaHe, kieuDuong, laHem, BANG_KD } from './kieu-duong.mjs';
 
 const TAY = fileURLToPath(import.meta.url), GOC = path.resolve(path.dirname(TAY), '../..');
@@ -48,6 +49,12 @@ const bool = (op, a, b, fa = NZ, fb = NZ) => { const c = new C.Clipper(), o = ne
 const union = (...a) => bool(C.ClipType.ctUnion, a.flat()), diff = (a, b) => bool(C.ClipType.ctDifference, a, b), inter = (a, b) => bool(C.ClipType.ctIntersection, a, b);
 const buffer = (lines, r, butt) => { const co = new C.ClipperOffset(2, .05 * S), o = new C.Paths(); for (const l of lines) co.AddPath(l.map(toC), C.JoinType.jtRound, butt ? C.EndType.etOpenButt : C.EndType.etOpenRound); co.Execute(o, r * S); return o; };
 const offset = (paths, r) => { const co = new C.ClipperOffset(2, .05 * S), o = new C.Paths(); co.AddPaths(paths, C.JoinType.jtRound, C.EndType.etClosedPolygon); co.Execute(o, r * S); return o; };
+// Clipper đôi khi quấn sai khi hai hình trùng cạnh (lòng đường và dải phân cách khít nhau): mất cả mảng vỉa hè mà không báo lỗi. Vì vậy hình thứ hai luôn nới vài mm cho hết trùng cạnh,
+// rồi soát bằng đẳng thức diện tích; sai thì đổi độ nới, hết cách thì dừng. Hình đưa vào phải gọn (không tự chồng)
+const dtC = p => p.reduce((s, r) => s + C.Clipper.Area(r), 0) / S / S, chuViC = p => p.reduce((s, r) => s + r.reduce((t, a, i) => { const b = r[(i + 1) % r.length]; return t + hyp(a.X - b.X, a.Y - b.Y); }, 0), 0) / S;
+const chac = (ten, a, b0, lam, dung) => { if (!b0.length) return a; if (!a.length) return ten === 'gộp' ? b0 : a; const A = dtC(a), B0 = dtC(b0), cv = chuViC(b0); for (const t of [.003, .007, .012, .02, .035]) { const b = offset(b0, t), B = dtC(b); if (Math.abs(B - B0) > cv * t * 1.5 + 5) continue; const r = lam(a, b), x = dtC(inter(a, b)); if (dung(A, B, x, dtC(r), r, b)) return r; } throw Error(`phép ${ten} hỏng (${A | 0} và ${B0 | 0} m2)`); };
+const gopChac = (...H) => H.reduce((a, b) => chac('gộp', a, b, union, (A, B, x, R) => Math.abs(A + B - x - R) < 8));
+const truChac = (a, ...L) => L.reduce((a, b) => chac('trừ', a, b, diff, (A, B, x, R, r, b) => Math.abs(A - x - R) < 8 && Math.abs(dtC(inter(r, b))) < 8), a);
 const treeEx = (a, b, op) => { const c = new C.Clipper(), t = new C.PolyTree(); c.AddPaths(a, C.PolyType.ptSubject, true); if (b) c.AddPaths(b, C.PolyType.ptClip, true); c.Execute(op, t, NZ, NZ); return C.JS.PolyTreeToExPolygons(t); };
 const areaOf = p => { let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += p[j][0] * p[i][1] - p[i][0] * p[j][1]; return a / 2; };
 const perim = p => { let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += hyp(p[j][0] - p[i][0], p[j][1] - p[i][1]); return a; };
@@ -141,7 +148,7 @@ function dung() {
       hw = loai || 'residential';
     }
     const base = hw.replace('_link', ''), link = hw.endsWith('_link');
-    if (!(base in DRV) || t.area === 'yes' || (t.access === 'no' && !MO.has(e.id)) || (base === 'service' && (t.service === 'parking_aisle' || t.service === 'drive-through' || (t.tunnel && t.tunnel !== 'no') || t.covered === 'yes'))) continue; // lối chui qua nhà: nhà trong game không có lối chui
+    if (!(base in DRV) || t.area === 'yes' || (t.access === 'no' && !MO.has(e.id)) || (base === 'service' && (t.service === 'parking_aisle' || t.service === 'drive-through' || (t.tunnel && t.tunnel !== 'no') || t.covered === 'yes' && !MO.has(e.id)))) continue; // lối chui qua nhà: nhà trong game không có lối chui
     if (e.geometry.length !== e.nodes.length || e.geometry.some(p => !p)) continue;
     const ids = e.nodes.slice(); e.geometry.forEach((p, i) => nodePos.set(ids[i], P(p.lon, p.lat)));
     if (!ids.some(i => chu(...nodePos.get(i)) === 2)) continue;
@@ -329,7 +336,7 @@ function dung() {
   // Cầu Sài Gòn 1-2 và cầu Thủ Thiêm của lõi cũ đang giữ cao 11 m tới tận nút cuối (bản đồ cũ hết ở đó). Chân cầu thật nằm đúng nút này,
   // nên hạ dần phần cuối cạnh cũ về 0 bằng đúng công thức dốc của build.mjs (~4,5 %, dài 327 m).
   const cu = [];
-  for (const n of NOI) if (n.h) for (const c of n.canh) {
+  for (const n of NOI) if (n.h && !kq.tiep.has(n.nut)) for (const c of n.canh) { // tiep: cầu còn chạy tiếp trên cao qua nút này (Bình Lợi) thì giữ nguyên cạnh cũ
     const o = R0[c.e], p = un(o.p), h = o.h.slice(), q = o.b === n.nut ? 1 : 0; let L = 0;
     for (let k = 0; k < p.length; k++) { const i = q ? p.length - 1 - k : k, j = q ? i + 1 : i - 1; if (k) L += hyp(p[i][0] - p[j][0], p[i][1] - p[j][1]); const t = Math.min(1, L * .042 / 11 / 1.25), m = 4 / 3; h[i] = Math.min(h[i], Math.round(1100 * (t < .25 ? m * t * t / .5 : t > .75 ? 1 - m * (1 - t) * (1 - t) / .5 : m * (t - .125)))); }
     cu.push({ e: c.e, h, p, w: o.w / 100 });
@@ -506,6 +513,7 @@ function giaiCao(E, SUA, { trongH, tick }) {
   const c0 = new Map(), c1 = new Map();
   for (const [x, z, h] of SUA.canCao || []) { let b = -1, bd = 9; for (let s = 0; s < N; s++) { const d = hyp(X[s] - x, Z[s] - z); if (d < bd && KE[s].length) { bd = d; b = s; } } if (b < 0) console.log('không thấy mẫu', x, z); else if (h > 0) c0.set(b, h); else c1.set(b, -h); }
   for (const e of E) if (e.w.sau) e.sm.forEach((s, i) => { if (i && i < e.sm.length - 1) c1.set(s, e.w.sau); });
+  const tiep = new Set(); for (const n of nutM) if (n.noi?.h && n.e.some(e => e.w.cau)) { c0.set(n.s, n.noi.h); tiep.add(n.noi.nut); }
   const v1 = giai(1, c1), v0 = giai(0, c0); // hầm trước: cầu bắc qua máng hở chỉ cần cao hơn đáy máng
   console.log('  số vòng giải: cầu', v0, 'hầm', v1);
 
@@ -552,7 +560,7 @@ function giaiCao(E, SUA, { trongH, tick }) {
   const nang = [...nutM].filter(n => Math.abs(n.h) > .3 && n.e.filter(e => e.dan).length >= 3).map(n => `${n.p[0] | 0},${n.p[1] | 0} h=${n.h.toFixed(1)}: ${[...new Set(n.e)].map(e => (e.w.ten || e.w.hw) + (e.dan ? '*' : '')).join(' / ')}`);
   fs.writeFileSync(path.join(path.dirname(RA), 'nut-nang.txt'), nang.join('\n')); console.log('  nút có nhánh bị nâng theo', nang.length, '(xem .tam/q2/nut-nang.txt)');
   void tick;
-  return { E: ra, cat };
+  return { E: ra, cat, tiep };
 }
 
 // ====================================================================================================
@@ -563,14 +571,33 @@ const NHUA = 1.3;
 const khucThap = (p, h, H) => { const o = []; let c = []; p.forEach((q, i) => { if (i && h[i] < H !== h[i - 1] < H) { const t = (H - h[i - 1]) / (h[i] - h[i - 1]), a = p[i - 1]; c.push([a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t]); if (h[i] >= H) { o.push(c); c = []; } } if (h[i] < H) c.push(q); }); o.push(c); return o.filter(c => c.length > 1); };
 // matDuong tốn hơn một phút: hình đường, dữ liệu nhà và mã tệp này không đổi thì dùng lại kết quả lần trước (.tam/q2/mat-duong.json)
 function matNho(E, tick, cu) {
-  const tep = path.join(path.dirname(RA), 'mat-duong.json'), G = fileURLToPath(new URL('../../data/', import.meta.url)), co = ['q2/nha.json', 'q1/nha.json'].map(f => { try { const t = fs.statSync(G + f); return [f, t.size, t.mtimeMs]; } catch { return [f, 0]; } });
+  const tep = path.join(path.dirname(RA), 'mat-duong.json'), G = fileURLToPath(new URL('../../data/', import.meta.url)), co = ['q2/nha.json', 'q1/nha.json', ...(CO_TD ? ['td/nha.json'] : [])].map(f => { try { const t = fs.statSync(G + f); return [f, t.size, t.mtimeMs]; } catch { return [f, 0]; } });
   const khoa = createHash('sha1').update(fs.readFileSync(fileURLToPath(import.meta.url))).update(JSON.stringify([co, VUNG, CANH_LO, cu.map(c => [c.p, c.h, c.w]), E.map(e => [e.t, e.dan, e.len, e.pts, e.h, e.w.w, e.w.vuot, e.w.cls, e.w.ow, e.w.link, e.w.bd, e.w.moc, e.w.vh, e.w.vx])])).digest('hex');
   try { const c = JSON.parse(fs.readFileSync(tep, 'utf8')); if (c.khoa === khoa) { tick('  mặt đường: dùng lại kết quả cũ'); return c.kq; } } catch { /* chưa có */ }
   const kq = matDuong(E, tick, cu); fs.writeFileSync(tep, JSON.stringify({ khoa, kq })); return kq;
 }
-function matDuong(E, tick, cu) {
+// Tính theo ô 3.840 m (bội số 480 nên mối cắt trùng ranh khối, game không thấy), mỗi ô lấy dư 320 m quanh mép: gộp cả vùng một lần thì thời gian tăng theo bình phương diện tích
+function matDuong(E0, tick, cu0) {
+  const O = 3840, DU = 320, kq = { r: [], s: [], m: [], t: [], isl: [] }, hop = pts => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, z] of pts) { if (x < a) a = x; if (x > c) c = x; if (z < b) b = z; if (z > d) d = z; } return [a, b, c, d]; };
+  for (const e of E0) e.hop ??= hop(e.pts); const cu = cu0.map(c => ({ ...c, hop: hop(c.p) })), lo = CANH_LO.filter(c => !c.t).map(c => ({ ...c, hop: hop(c.doan.flat()) })), b = hop(VUNG.flatMap(p => p[0]));
+  const viec = [], gon = e => ({ t: e.t, dan: e.dan, len: e.len, pts: e.pts, h: e.h, w: { w: e.w.w, vuot: e.w.vuot, vh: e.w.vh, vx: e.w.vx, moc: e.w.moc, cls: e.w.cls, bd: e.w.bd, ow: e.w.ow, link: e.w.link } });
+  for (let j = Math.floor(b[1] / O); j * O < b[3]; j++) for (let i = Math.floor(b[0] / O); i * O < b[2]; i++) {
+    const T = [i * O, j * O, i * O + O, j * O + O], R = [T[0] - DU, T[1] - DU, T[2] + DU, T[3] + DU], cham = q => q.hop[0] < R[2] && q.hop[2] > R[0] && q.hop[1] < R[3] && q.hop[3] > R[1], E = E0.filter(cham);
+    if (E.length) viec.push([E.map(gon), cu.filter(cham), lo.filter(cham), T, R]);
+  }
+  // các ô độc lập nên chạy trên vài luồng (Q2_LUONG); luồng chính ngủ chờ, kết quả ghép theo thứ tự ô nên lần nào cũng ra như nhau
+  const thu = viec.map((v, i) => i).sort((a, b) => viec[b][0].length - viec[a][0].length), dem = new Int32Array(new SharedArrayBuffer(12)), nha = tamNha(), kenh = Array.from({ length: Math.min(viec.length, +process.env.Q2_LUONG || 4) }, () => { const { port1, port2 } = new MessageChannel(), w = new Worker(TAY, { workerData: { matO: { viec, thu, dem, nha, cong: port2 } }, transferList: [port2] }); w.unref(); return port1; }), ra = [];
+  while (dem[1] < viec.length && !dem[2]) Atomics.wait(dem, 1, dem[1], 2000);
+  for (const k of kenh) { for (let m; (m = receiveMessageOnPort(k));) { if (m.message.loi) throw Error('ô ' + m.message.i + ': ' + m.message.loi); ra[m.message.i] = m.message.q; } k.close(); }
+  for (const q of ra) for (const k in kq) for (const v of q[k]) kq[k].push(v);
+  const dt = a => (a.reduce((s, p) => s + p.reduce((t, r, i) => t + (i ? -1 : 1) * Math.abs(areaOf(r)), 0), 0) / 1e4).toFixed(1);
+  tick(`  đường ${dt(kq.r)} ha, vỉa hè ${dt(kq.s)} ha, dải ${dt(kq.m)} ha, hầm hở ${dt(kq.t)} ha, đảo ${kq.isl.length}`); return kq;
+}
+const tamNha = () => docTho('overture.json').map(b => { const g = typeof b.g === 'string' ? JSON.parse(b.g) : b.g, r = (g.type === 'Polygon' ? g.coordinates : g.coordinates[0])[0]; let x = 0, z = 0; for (const c of r) { const p = P(c[0], c[1]); x += p[0]; z += p[1]; } return [x / r.length, z / r.length]; });
+function matO(E, cu, LO, T, R, NHA_TAM) {
+  const hopC = ([x0, z0, x1, z1]) => [[[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(toC)], tick = () => { };
   const veC = ps => ps.flatMap(p => p.map((r, k) => { const c = r.map(toC); if (C.Clipper.Orientation(c) !== (k === 0)) c.reverse(); return c; }));
-  const V = veC(VUNG), gE = E.filter(e => !e.t && !e.w.moc), lo0 = CANH_LO.filter(c => !c.t).map(c => ({ pts: c.doan.filter(d => d.length > 1), w: c.w }));
+  const V = inter(veC(VUNG), hopC(R)), gE = E.filter(e => !e.t && !e.w.moc), lo0 = LO.map(c => ({ pts: c.doan.filter(d => d.length > 1), w: c.w }));
   const nhom = (es, f) => { const m = new Map(); for (const e of es) { const k = +f(e).toFixed(1); if (k > 0) (m.get(k) || m.set(k, []).get(k)).push(e.pts); } return m; };
   const buf = (es, f, butt) => union(...[...nhom(es, f)].map(([r, l]) => buffer(l, r, butt)));
   let U = buf(gE, e => e.w.vuot ? 0 : e.w.w / 2);
@@ -605,26 +632,25 @@ function matDuong(E, tick, cu) {
   for (const c of cu) for (const p of khucThap(c.p, c.h.map(v => v / 100), NHUA)) { const pts = p.filter(q => chu(...q) === 2); if (pts.length > 1) low.push({ w: c, pts }); }
   const LDt = offset(offset(buf(low, e => e.w.w / 2 + .25, true), 1.4), -1.4);
   // bỏ chỗ dải mỏng dưới 40 cm: mũi nhọn chĩa vào chỗ nhập làn, sợi chỉ sót lại ở mép cắt (tường trong game không phụ thuộc bề dày)
-  const DAI = union(med, giua); let MED = offset(offset(diff(DAI, union(TR, LDt)), -.2), .2), ROAD = inter(diff(union(diff(union(U, fill, DAI), MED), LDt), TRh), V);
+  const DAI = union(med, giua); let MED = offset(offset(truChac(DAI, TR, LDt), -.2), .2), ROAD = inter(truChac(gopChac(truChac(gopChac(gopChac(U, fill), DAI), MED), LDt), TRh), V);
   MED = inter(MED, V);
   const SW = union(buf(gE.filter(e => e.w.vh >= .15), e => e.w.w / 2 + e.w.vh), ...lo0.map(c => buffer(c.pts, c.w / 2 + 2.4)));
   tick('  vỉa hè');
   // đảo giao thông: mảnh đất nhỏ bị đường lớn hay vòng xoay vây kín, không có nhà
   const G = new LuoiDoan(24); for (const e of gE) if (e.w.cls >= 1) for (let i = 1; i < e.pts.length; i++) G.them(e.pts[i - 1], e.pts[i], e);
-  const nha = []; for (const b of docTho('overture.json')) { const g = typeof b.g === 'string' ? JSON.parse(b.g) : b.g, r = (g.type === 'Polygon' ? g.coordinates : g.coordinates[0])[0]; let x = 0, z = 0; for (const c of r) { const p = P(c[0], c[1]); x += p[0]; z += p[1]; } nha.push([x / r.length, z / r.length]); }
+  const nha = NHA_TAM.filter(p => p[0] > R[0] && p[0] < R[2] && p[1] > R[1] && p[1] < R[3]);
   const GN = new Map(); for (const p of nha) { const k = Math.floor(p[0] / 60) * 65536 + Math.floor(p[1] / 60); (GN.get(k) || GN.set(k, []).get(k)).push(p); }
   const isl = [], dao = [];
-  for (const t of treeEx(union(ROAD, MED, TR), null, C.ClipType.ctUnion)) for (const lo of t.holes) { // tính cả máng hầm hở, không thì lòng hầm bị coi là đảo và có tường bịt miệng
-    const o = lo.map(fromC), ar = Math.abs(areaOf(o)); if (ar < 5 || ar > 9000) continue;
+  for (const t of treeEx(gopChac(ROAD, MED, TR), null, C.ClipType.ctUnion)) for (const lo of t.holes) { // tính cả máng hầm hở, không thì lòng hầm bị coi là đảo và có tường bịt miệng
+    const o = C.Clipper.CleanPolygon(lo, .03 * S).map(fromC), ar = o.length < 3 ? 0 : Math.abs(areaOf(o)); if (ar < 5 || ar > 9000) continue;
     const bb = [1e9, 1e9, -1e9, -1e9]; for (const q of o) { bb[0] = Math.min(bb[0], q[0]); bb[1] = Math.min(bb[1], q[1]); bb[2] = Math.max(bb[2], q[0]); bb[3] = Math.max(bb[3], q[1]); }
     let co = false; for (let i = Math.floor(bb[0] / 60); i <= Math.floor(bb[2] / 60) && !co; i++) for (let j = Math.floor(bb[1] / 60); j <= Math.floor(bb[3] / 60) && !co; j++) co = (GN.get(i * 65536 + j) || []).some(p => C.Clipper.PointInPolygon(toC(p), lo) !== 0); if (co) continue;
     let m = 9, n = 0, vx = 0; for (let i = 0; i < o.length; i++) for (const t of [0, .5]) { const a = o[i], b = o[(i + 1) % o.length], x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; let bd = 1.2, be = null; G.gan(x, z, 16, (c, d, e) => { const h = Math.abs(chieu(x, z, c, d)[0] - e.w.w / 2); if (h < bd) { bd = h; be = e; } }); if (be) { m = Math.min(m, be.w.cls); n++; if (be.w.vx) vx++; } }
     if (n && ((m >= 3 && ar < 3500) || vx / n > .6)) { const c = lo.slice(); if (!C.Clipper.Orientation(c)) c.reverse(); dao.push(c); isl.push(o); }
   }
-  MED = union(MED, dao);
-  const mocP = buf(E.filter(e => e.w.moc), e => e.w.w / 2 + .3), SIDE = inter(diff(SW, union(ROAD, MED, TR, mocP)), V), gon = p => C.JS.Lighten(C.Clipper.CleanPolygons(p, .03 * S), .03 * S), ra = p => treeEx(gon(p), null, C.ClipType.ctUnion).filter(q => Math.abs(C.JS.AreaOfPolygon(q.outer, S)) > .3).map(q => [q.outer, ...q.holes].map(r => r.map(fromC)));
-  const kq = { r: ra(ROAD), s: ra(SIDE), m: ra(MED), t: ra(TR), isl }, dt = a => (a.reduce((s, p) => s + p.reduce((t, r, i) => t + (i ? -1 : 1) * Math.abs(areaOf(r)), 0), 0) / 1e4).toFixed(1);
-  console.log(`  đường ${dt(kq.r)} ha, vỉa hè ${dt(kq.s)} ha, dải ${dt(kq.m)} ha, hầm hở ${dt(kq.t)} ha, đảo ${isl.length}`);
+  if (dao.length) MED = gopChac(MED, union(dao));
+  const mocP = buf(E.filter(e => e.w.moc), e => e.w.w / 2 + .3), SIDE = inter(truChac(SW, ROAD, MED, TR, mocP), V), gon = p => C.JS.Lighten(C.Clipper.CleanPolygons(p, .03 * S), .03 * S), ra = p => treeEx(inter(gon(p), hopC(T)), null, C.ClipType.ctUnion).filter(q => Math.abs(C.JS.AreaOfPolygon(q.outer, S)) > .3).map(q => [q.outer, ...q.holes].map(r => r.map(fromC)));
+  const kq = { r: ra(ROAD), s: ra(SIDE), m: ra(MED), t: ra(TR), isl: isl.filter(o => { const c = o.reduce((s, q) => [s[0] + q[0] / o.length, s[1] + q[1] / o.length], [0, 0]); return c[0] >= T[0] && c[0] < T[2] && c[1] >= T[1] && c[1] < T[3]; }) };
   return kq;
 }
 
@@ -698,4 +724,5 @@ function phuKien(E, nodes, { OSM, signals, crossings, nodePos, SUA }) {
   return { cut, sigs, cross: giuV.map(q => [r2(q[0]), r2(q[1]), Math.round(q[2] * 1000), Math.round(q[3] * 1000), r2(q[4])]), bus, fb: fb.map(f => [r2(f.h0), r2(f.h1), r2(f.w), f.k, ring(f.p)]) };
 }
 
-if (process.argv[1] === TAY) dung();
+if (!isMainThread && workerData?.matO) { const { viec, thu, dem, nha, cong } = workerData.matO; for (let k; (k = Atomics.add(dem, 0, 1)) < viec.length && !dem[2];) { const i = thu[k]; try { cong.postMessage({ i, q: matO(...viec[i], nha) }); } catch (e) { cong.postMessage({ i, loi: e.message }); Atomics.store(dem, 2, 1); } Atomics.add(dem, 1, 1); Atomics.notify(dem, 1); } }
+else if (isMainThread && process.argv[1] === TAY) dung();

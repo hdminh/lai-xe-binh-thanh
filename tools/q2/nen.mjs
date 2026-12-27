@@ -24,7 +24,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import ClipperLib from 'clipper-lib';
-import { khuTai, PHAN, KHU, NUOC } from './khu.mjs';
+import { khuTai, PHAN, PHAN_THD, KHU, NUOC } from './khu.mjs';
+import { laThuDuc } from './kieu-duong.mjs';
 
 const TAY = fileURLToPath(import.meta.url), GOC = path.resolve(path.dirname(TAY), '../..');
 export const RA_NEN = path.join(process.env.Q2_TAM || path.join(GOC, 'tools/.tam/q2'), 'nen.json');
@@ -41,6 +42,9 @@ export const LOAI = {
   co: { lop: 'g', cay: [[0, .06]] },                                   // cỏ cắt
   cv: { lop: 'g', cay: [[0, .5], [1, .18], [3, .14], [6, .5], [9, .05]] }, // công viên, sân vườn chung cư
   cvr: { lop: 'g', cay: [[2, .36], [1, .9], [0, .35], [6, .32], [9, .03]] },  // công viên cổ thụ, tán phủ gần kín
+  cvt: { lop: 'g', cay: [[0, .22], [1, .14], [2, .05]] },               // sân trường đại học, công viên lớn ở Thủ Đức: cỏ cắt, cây bóng mát thưa; vẽ dưới cùng nên cỏ, rừng, bãi xe OSM trong khuôn viên đè lên
+  cvn: { lop: 'g', cay: [[0, .5], [1, .3], [2, .12], [6, .08]] },         // khuôn viên cây tán dày
+  sanxm: { lop: 'a', cay: [[0, .3], [1, .16], [2, .04]] },                       // sân trường tráng xi măng, nhựa
   cvd: { lop: 'g', cay: [[1, 2.3], [0, .12]] },                         // rừng dầu, sao thẳng hàng trong phố (công viên 30/4)
   vuon: { lop: 'g', cay: [[8, 1.1], [0, .42], [3, .3], [6, .6], [9, .1]] }, // vườn biệt thự
   lo: { lop: 'g', cay: [[7, 2.4], [6, .55], [8, .25]] },                   // lô trống trong khu dân cư
@@ -51,7 +55,7 @@ export const LOAI = {
   rung: { lop: 'u', cay: [[5, 3.2], [6, 1.6], [7, 1.5], [0, .55], [2, .1]], ven: 6 }, // rừng tạp ngập nước
   dua: { lop: 'u', cay: [[5, 3.8], [6, .5], [0, .1]], ven: 7.5 },      // đầm dừa nước
 };
-const THU_TU = ['ct', 'dua', 'rung', 'lau', 'bui', 'a', 'tt', 'cvd', 'cvr', 'cv', 'co', 'dong', 'vuon', 'lo', 'san']; // cái trước cắt cái sau
+const THU_TU = ['ct', 'dua', 'rung', 'lau', 'bui', 'a', 'tt', 'cvd', 'cvr', 'cv', 'co', 'dong', 'vuon', 'lo', 'cvn', 'cvt', 'sanxm', 'san']; // cái trước cắt cái sau
 
 const O = 160, K = 480, S = 1000, LE = 40, LR = 12, PR = .5, NR = (K + 2 * LR) / PR; // lề tính, lề raster, cỡ điểm raster
 const hyp = Math.hypot, r2 = v => Math.round(v * 100);
@@ -258,7 +262,7 @@ if (!isMainThread) parentPort.on('message', D => { try { const q = tinhKhoi(D); 
 // ====================================================================================================
 async function chay() {
   const DAY = process.argv.includes('--day'), t0 = Date.now(), nhip = s => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6) + 's', s);
-  const { VUNG, KHOI, P, docOsm, vongOsm, laNuoc, un } = await import('./vung.mjs'), { docTho } = await import('./tho.mjs'), { docDuong } = await import('./duong.mjs');
+  const { VUNG, KHOI, P, docOsm, vongOsm, laNuoc, un } = await import('./vung.mjs'), { docTho, CO_TD } = await import('./tho.mjs'), { docDuong } = await import('./duong.mjs');
   const docJ = f => JSON.parse(fs.readFileSync(f, 'utf8')), o0 = path.dirname(TAY), SUA = docJ(path.join(o0, 'sua-nen.json')), DU = docDuong(), E = docOsm(['q2', 'q1']);
   nhip(`đọc xong: ${KHOI.length} khối, ${E.length} mục OSM, ${DU.roads.length} cạnh đường`);
 
@@ -289,8 +293,10 @@ async function chay() {
     else if (/^(park|garden|playground|dog_park|nature_reserve)$/.test(t.leisure || '')) [nhom, k] = ['cv', 'cv'];
     else if (/^(cemetery|recreation_ground)$/.test(t.landuse || '') || t.leisure === 'golf_course') [nhom, k] = ['cv', 'co'];
     else if (t.leisure === 'pitch') [nhom, k] = ['cv', 'tt'];
-    if (ep) { k = ep; nhom ??= 'dat'; } if (!k) continue;
+    if (ep) { k = ep; nhom = /^(cvt|cvn|sanxm)$/.test(ep) ? 'truoc' : nhom ?? 'dat'; } if (!k) continue;
     const p = dgOsm(e), S1 = dt(p); if (!p.length || S1 < 8) continue;
+    if (k === 'san' && !ep) { const m = p[0].reduce((s, q) => [s[0] + q.X / S / p[0].length, s[1] + q.Y / S / p[0].length], [0, 0]); if (laThuDuc(...m)) { son.truoc.push(['sanxm', p]); continue; } } // Thủ Đức: sân trường, bệnh viện, chùa, nhà thờ tráng xi măng; cỏ, vườn, bãi xe OSM vẽ đè lên
+    if (k === 'rung' && !ep) { const m = p[0].reduce((s, q) => [s[0] + q.X / S / p[0].length, s[1] + q.Y / S / p[0].length], [0, 0]); if (laThuDuc(...m) && m[0] > 3500) k = t.natural === 'scrub' ? 'bui' : 'cvr'; } // đồi đất cao Thủ Đức: rừng cây bóng mát, không phải dừa nước ven sông
     if (k === 'co' && nhom === 'co' && !ep && S1 > 2500) { const m = p[0].reduce((s, q) => [s[0] + q.X / S / p[0].length, s[1] + q.Y / S / p[0].length], [0, 0]); if (khuTai(...m) === 'G') k = 'dong'; } // cỏ hoang ngoài khu ở
     son[nhom].push([k, p]);
     if (k === 'ct' && S1 > 1500) raoCt.push(p);
@@ -317,7 +323,7 @@ async function chay() {
   const dangP = DU.dang.map(q => ({ ...q, p: un(q.p) })).filter(q => q.p.length > 1 && !q.ham); son.dat.push(['ct', dem(dangP.filter(q => !q.cau).map(q => q.p), 6)], ['ct', dem(dangP.filter(q => q.cau).map(q => q.p), 5)]);
 
   // nhà: Overture cộng vòng của mốc dựng tay
-  const nha = [], bbV = [-2600, -2600, 10700, 7400];
+  const nha = [], bbV = [-2600, CO_TD ? -11200 : -2600, CO_TD ? 11200 : 10700, 7400];
   for (const b of docTho('overture-rong.json')) { const g = typeof b.g === 'string' ? JSON.parse(b.g) : b.g; for (const p of g.type === 'Polygon' ? [g.coordinates] : g.coordinates) { const a = P(...p[0][0]); if (a[0] > bbV[0] && a[1] > bbV[1] && a[0] < bbV[2] && a[1] < bbV[3]) nha.push(chuan(p[0].slice(0, -1).map(c => P(c[0], c[1])))); } }
   const VM = await docMoc(o0, SUA, DU, nha), MOC = VM.MOC; nha.push(...VM.nha);
   { // hố ngoài lòng dốc, cộng khe hẹp dưới 0,7 m giữa các khúc máng (chỗ gập giữa hai cạnh nối nhau): để sót thì thành mảnh vỉa hè lơ lửng ngang mặt đường. Dải nhựa hẹp hơn 0,7 m lọt trong hố cũng là mảnh sót, cắt luôn
@@ -330,8 +336,8 @@ async function chay() {
   const cau = DU.roads.filter(r => r.t >= 1 && r.t <= 3); const theoW = new Map(); for (const r of cau) { const w = Math.round(r.w); (theoW.get(w) || theoW.set(w, []).get(w)).push(r.p); }
   const cauP = [...theoW].flatMap(([w, l]) => dem(l, w / 2 + 1.6));
   // khu: mảng đứng trước cắt mảng đứng sau, phần còn lại hỏi khuTai (chỉ là khe hẹp và vành ngoài)
-  const cV = veC(VUNG), khu = {}; let daCo = [];
-  for (const q of PHAN) { const v = luon(q.p), p = giao(tru(v, daCo), cV); (khu[q.k] ||= []).push(...p); daCo = hop(daCo, v); }
+  const cV = veC(VUNG), khu = { H: [], D: [], B: [], F: [] }; let daCo = []; // thứ tự khoá là thứ tự vẽ: G (bụi, đầm) phải sau H, không thì bờ sông dưới cầu Phú Mỹ mất dải dừa nước
+  for (const q of CO_TD ? [...PHAN_THD, ...PHAN] : PHAN) { const v = luon(q.p), p = giao(tru(v, daCo), cV); (khu[q.k] ||= []).push(...p); daCo = hop(daCo, v); }
   khu.D = (khu.D || []).concat(tru(cV, daCo)); for (const k in khu) khu[k] = hop(khu[k]);
   nhip(`nguồn: nhà ${nha.length}, nước ${wS.length} + ao ${wA.length}, ${Object.entries(son).map(([k, v]) => k + ' ' + v.length).join(', ')}`);
 
