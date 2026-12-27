@@ -23,7 +23,23 @@ Tên và nhãn hiệu trên bảng hiệu thuộc về chủ sở hữu, dự á
 | H, Z, X, L | còi, xi nhan trái, phải, đèn |
 | V | bật tắt bảng phím ở góc màn hình |
 
-Điện thoại có nút cảm ứng trên màn hình. Danh sách đủ nằm ở mục Điều khiển trong game. Thêm `?q2=0` vào địa chỉ để chơi riêng phần Bình Thạnh.
+Điện thoại có nút cảm ứng trên màn hình. Danh sách đủ nằm ở mục Điều khiển trong game.
+
+Mục **Bay flycam** ở màn đầu là chế độ riêng, không nhiệm vụ, không truy nã, không đụng tới ván đang chơi:
+
+| Phím | Việc |
+|---|---|
+| W A S D | bay tới, lui, sang bên |
+| Space / Shift | lên cao / hạ thấp |
+| Chuột hoặc phím mũi tên | xoay, ngẩng, cúi |
+| Con lăn, hoặc + / - | phóng to, thu nhỏ |
+| Chuột trái, P hoặc Enter | chụp ảnh, lưu về máy |
+| 1 2 3 | quay chậm, thường, nhanh |
+| C / M / H | nhìn thẳng xuống / bản đồ / ẩn hết chữ |
+| Esc | đổi giờ, thời tiết, về chỗ cất cánh, thoát |
+
+Trên điện thoại: cần trái lên, xuống, xoay; cần phải bay tới, lui, sang bên; vuốt để nhìn, chụm hai ngón để phóng.
+ Thêm `?q2=0` vào địa chỉ để chơi riêng phần Bình Thạnh.
 
 ## Chạy trên máy
 
