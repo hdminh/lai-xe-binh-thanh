@@ -8,6 +8,7 @@
 //   hd 1: đầu hồi rộng hơn 16 m vẫn dùng chuỗi hoi (mặc định đầu hồi rộng thì dùng mat)
 //   bc ban công { d sâu, k kiểu: thang thẳng hàng | sole so le | zic dích dắc, dac 1 lan can đặc, c màu }
 //   bang gờ ngang [mỗi n tầng, cao, đua, màu]   soc [n tầng trên cùng sọc ngang, màu]   dung sườn đứng [mỗi n bước, đua, rộng, màu]
+//   tho: phần thân đã hoàn thiện mặt ngoài của toà đang xây; chan: màu tấm chắn bao các tầng trên cùng (thiếu thì lưới xanh)
 //   cu 1: nhà cũ, tường đầu hồi giữ vệt loang bẩn
 //   dinh mái: hop, gian, goc, mai, vay, nem, ngoi, mans, khung, bac (xem thap.js)   xa: ô dùng cho cảnh xa
 export const DANG = {
@@ -75,13 +76,13 @@ export const DANG = {
   sarica: { m: '#f3f1eb', ph: '#c1a485', p: '#b08a63', buoc: 3.7, mat: 'wLwL', hoi: 'HLH', bc: { d: 1.8, k: 'sole', dac: 0 }, bang: [1, .32, .6, '#fdfbf5'], dinh: [['mai', 3.4, '#f3f1eb', 1.2], ['hop', 3, .4, 'n', '#b08a63']] },
   sofic: { m: '#c9ced1', ph: '#aeb6ba', p: '#5d8a4a', buoc: 3.4, mat: 'x', hoi: 'x', bang: [1, .5, 1, '#eceeee'], xanh: 1, xa: 'x', dinh: [['hop', 11, .7, 'x', '#c9ced1'], ['mai', 14.5, '#eceeee', 1]] },
   empire: { m: '#3a4148', mL: '#4a525a', ph: '#2b3036', p: '#7a7f83', buoc: 3.3, mat: 'tttttttkttttttt', hoi: 'tttttktttttt', bang: [1, .14, .16, '#80868a'], dung: [1, .3, .16, '#7a7f83'], xa: 't', dinh: [['khung', 11, '#7a7f83', 3], ['hop', 7, .6, 't', '#3a4148']] },
-  cove: { m: '#e8e2d6', ph: '#ccad89', p: '#d98a3f', buoc: 3.6, mat: 'wLLw', hoi: 'hLh', bc: { d: 1.8, k: 'sole', dac: 0 }, bang: [1, .34, .6, '#f6f1e6'], dinh: [['mai', 4.6, '#efe9dc', 1.4], ['hop', 4.2, .5, 'n', '#5b4a3a']] },
-  crest: { m: '#7f8b92', ph: '#cfc8b8', p: '#cfc8b8', buoc: 3.5, mat: 'xLxLH', hoi: 'xHx', bc: { d: 1.4, k: 'thang', dac: 0 }, bang: [1, .26, .4, '#b9c0c3'], xa: 'x', dinh: [['bac', 7, .66, 'x'], ['hop', 9, .4, 'n', '#6f787d'], ['mai', 4, '#cfc8b8', .8]] },
+  cove: { hd: 1, m: '#3d3733', mL: '#7a5a42', ph: '#2f2a27', p: '#b0713f', buoc: 3.6, mat: 'tLLt', hoi: 'tLt', bc: { d: 1.5, k: 'sole', dac: 0, c: '#5b4a3f' }, bang: [1, .3, .4, '#4a413b'], dung: [1, .55, .16, '#b0713f'], xa: 'l', dinh: [['khung', 5, '#4a413b', 3], ['hop', 4.2, .5, 'n', '#3d3733']] },
+  crest: { m: '#d5cfc2', mL: '#a59c8c', ph: '#ece8de', p: '#ece8de', buoc: 3.5, mat: 'wLwLH', hoi: 'wHw', bc: { d: 1.4, k: 'thang', dac: 0, c: '#e4dfd3' }, bang: [1, .26, .4, '#ece8de'], xa: 'l', dinh: [['bac', 7, .66, 'x'], ['hop', 9, .4, 'n', '#6f787d'], ['mai', 4, '#cfc8b8', .8]] },
   mett: { hd: 1, m: '#23282d', ph: '#3a4148', p: '#6f7d88', buoc: 3, mat: 'x', hoi: 'HHH', dung: [.34, .5, .1, '#a7b2ba'], bang: [6, .5, .55, '#8d99a2'], xa: 'x', dinh: [['hop', 5, .8, 'n', '#2b3136']] },
   hallmark: { hd: 1, m: '#2e363e', ph: '#2b323a', p: '#c8a24a', buoc: 3, mat: 'ttttttxtttttt', hoi: 'ttx', dung: [2, .28, .14, '#55646f'], bang: [10, .5, .3, '#46525c'], xa: 'x', dinh: [['hop', 7, .8, 't', '#2e363e'], ['gian', 7, '#4b5761', 1]] },
-  galleria: { hd: 1, m: '#4a3f3a', mL: '#7a675c', ph: '#5d4a40', p: '#d8d6d0', buoc: 3.4, mat: 'tLtL', hoi: 'HtH', bc: { d: 1.4, k: 'thang', dac: 0, c: '#b7aea4' }, bang: [1, .26, .3, '#6b5a4f'], dung: [2, .45, .22, '#e4e2dc'], xa: 'l', dinh: [['mai', 4, '#5d4a40', 1], ['hop', 3.6, .5, 'n', '#4a3f3a']] },
-  opera: { hd: 1, m: '#7d8589', mL: '#b9b5ab', ph: '#8b8074', p: '#e9e6de', buoc: 3.6, mat: 'xLLx', hoi: 'xxHx', bc: { d: 2, k: 'zic', dac: 0, c: '#f0eee8' }, bang: [1, .34, .7, '#e9e6de'], xa: 'l', xien: '#9c8f80', dinh: [['mai', 5, '#e4e1d8', 1.4], ['hop', 4.6, .5, 'n', '#6c7478']] },
-  opusk: { m: '#8d9399', ph: '#a59a86', p: '#c8a24a', buoc: 3.6, mat: 'yyHyy', hoi: 'yHy', bc: { d: 1.6, k: 'thang', dac: 0, c: '#c9cdd0' }, bang: [1, .3, .4, '#c2c6c8'], xa: 'y', tho: .7, dinh: [['hop', 5, .4, 'z', '#a6a299']] },
+  galleria: { hd: 1, m: '#5a5350', mL: '#8c8178', ph: '#e2dfd7', p: '#ebe8e1', buoc: 3.4, mat: 'tLtL', hoi: 'HtH', bc: { d: 1.4, k: 'thang', dac: 0, c: '#dcd8cf' }, bang: [1, .28, .34, '#ddd9d0'], dung: [2, .5, .7, '#ebe8e1'], xa: 'l', dinh: [['mai', 3.6, '#ebe8e1', .8], ['hop', 3.4, .62, 'h', '#6ea596']] },
+  opera: { hd: 1, m: '#33434f', mL: '#8f8779', ph: '#27333c', p: '#d9d0bd', buoc: 3.6, mat: 'xxLxLxx', hoi: 'xLxx', bc: { d: 1.9, k: 'thang', dac: 0, c: '#ded5c2' }, bang: [1, .16, .2, '#4a5963'], dung: [3, .5, .24, '#22303a'], xa: 'x', kinh: '#2b4152', xien: '#5f564b', dinh: [['mai', 5, '#e4e1d8', 1.4], ['hop', 4.6, .5, 'n', '#6c7478']] },
+  opusk: { m: '#c9bfae', mL: '#9c9282', ph: '#d8cfbf', p: '#c8a24a', buoc: 3.6, mat: 'wwHww', hoi: 'wHw', bc: { d: 1.3, k: 'thang', dac: 0, c: '#d8cfbf' }, bang: [1, .3, .34, '#e0d8c9'], dung: [2, .42, .5, '#dcd4c5'], xa: 'w', tho: .93, chan: '#b9b4aa', dinh: [['hop', 5, .4, 'z', '#a6a299']] },
   river: { m: '#a5664b', mL: '#cfc2ac', ph: '#a5664b', p: '#e3dccd', buoc: 3.6, mat: 'gLgLg', hoi: 'gLg', bc: { d: 1.6, k: 'thang', dac: 0, c: '#efe8da' }, bang: [1, .3, .3, '#e3dccd'], xa: 'g', dinh: [['bac', 7, .7, 'g'], ['mai', 3.6, '#e3dccd', .8], ['hop', 10, .3, 'n', '#6f4a3a']] },
   zeit: { m: '#eeece7', ph: '#e7e4dc', p: '#c9b48f', buoc: 3.4, mat: 'wLLw', hoi: 'wLw', bc: { d: 1.7, k: 'thang', dac: 0 }, bang: [1, .42, .7, '#faf8f3'], dinh: [['mai', 6, '#eeece7', 1.4], ['hop', 9, .5, 'n', '#c9b48f']] },
   grandview: { m: '#dddad3', ph: '#aea9a0', p: '#8f887e', buoc: 3.3, mat: 'wLcLw', hoi: 'hwh', bc: { d: 1.4, k: 'thang', dac: 0 }, bang: [1, .26, .3, '#eeebe4'], dinh: [['gian', 6, '#8f887e', 1], ['hop', 5, .5, 'n', '#a39c91']] },
@@ -579,10 +580,10 @@ export const CUM = [
     de: [
       {h:4.5,s:'emde',an:1,p:[-451,3664,-400,3638,-392,3654,-443,3680]}],
     xay: [
-      // Narra: hình bao theo mặt bằng dự án đặt khít ranh lô trên ảnh vệ tinh; số sàn cuối 12/2026 là ước lượng (8/2026: N1 xong sàn 12, N2 xong sàn 10)
-      {ten:'Narra N1',H:80,n:24,luoi:22,cau:[-342,3809.4,14,.35],vt:[-326.3,3794.5],p:[-334.3,3775,-323.3,3788.8,-367.5,3824.1,-378.5,3810.3]},
-      {ten:'Narra N1 cánh',H:63.3,n:19,luoi:18,loi:0,p:[-350.9,3810.8,-332.8,3833.5,-349.4,3846.7,-367.5,3824.1]},
-      {ten:'Narra N2',H:73.3,n:22,luoi:20,cau:[-311.4,3842.2,8,2.2],p:[-297,3836.7,-285.7,3850.9,-321.2,3879.2,-332.5,3865]},
+      // Narra: hình bao theo mặt bằng dự án đặt khít ranh lô trên ảnh vệ tinh; số sàn và phần lưới bao so theo ảnh toàn cảnh 12/2026, lệch tới 3 tầng
+      {ten:'Narra N1',H:93.3,n:28,luoi:12,cau:[-342,3809.4,14,.35],vt:[-326.3,3794.5],p:[-334.3,3775,-323.3,3788.8,-367.5,3824.1,-378.5,3810.3]},
+      {ten:'Narra N1 cánh',H:80,n:24,luoi:9,loi:0,p:[-350.9,3810.8,-332.8,3833.5,-349.4,3846.7,-367.5,3824.1]},
+      {ten:'Narra N2',H:90,n:27,luoi:12,cau:[-311.4,3842.2,8,2.2],p:[-297,3836.7,-285.7,3850.9,-321.2,3879.2,-332.5,3865]},
       {ten:'Narra khối đế',H:13.6,n:4,luoi:3,loi:0,p:[-307.3,3802.1,-271.7,3846.8,-281.2,3854.4,-316.8,3809.6]}],
     rao: [[-382.9,3615.2,-366.5,3606.8],[-359.1,3604,-352.7,3603.9],[-352.6,3603.9,-314.9,3596.4],[-315,3596.4,-309.7,3596.9],[-310.1,3596.7,-258.1,3694.1],[-258.1,3693.7,-260.5,3699.6],[-260.3,3699.5,-275.8,3708.6],[-322.4,3731.5,-329,3721.2],[-362.7,3660.5,-373.9,3634.8],[-380.3,3620.1,-382.7,3614.6]] },
   { id:'metropole', ten:'The Metropole Thủ Thiêm', x:-305, z:2628, R:124,
