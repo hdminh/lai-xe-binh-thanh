@@ -49,6 +49,7 @@ import khac from './khac.js';
 import chua2 from './chua2.js';
 import { moTho, moKhoi, lamNong } from './q2/khoi.js';
 import { sanSang, xongLa } from './chat.js';
+import { SoiXe } from './soixe.js';
 import { taiXa, nhanXa, anhNuoc, dungXa, bienVung } from './q2/xa.js';
 const $ = i => document.getElementById(i), mob = matchMedia('(pointer:coarse)').matches, qs = new URLSearchParams(location.search);
 const Q = { low: { tex: 256, sign: .5, shadow: 1024, rain: 1500, cars: 280, pr: 1, post: false, ao: false, ms: 0, scat: .55 }, med: { tex: 512, sign: .75, shadow: 2048, rain: 3000, cars: 560, pr: 1.25, post: true, ao: false, ms: 4, scat: .8 }, high: { tex: 512, sign: 1, shadow: 3072, rain: 6000, cars: 860, pr: 1.6, post: true, ao: true, ms: 4, scat: 1 } };
@@ -127,11 +128,12 @@ function tick(dt) {
   for (const e of traffic.events.splice(0)) { const dx = e[1] - P.x, dz = e[2] - P.z, d = Math.hypot(dx, dz); snd.horn(e[3], .16 / (1 + d * .06), clamp((dx * -Math.cos(cv.yaw) + dz * Math.sin(cv.yaw)) / (d + 5), -1, 1)); } snd.update(P, traffic, sky.rain, ft ? 0 : inp.gas); snd.siren(play ? gta.sir ?? 1e9 : 1e9); ctx.end(dt, cv);
 }
 const EXP = () => { const lo = clamp((22 - sky.deg) / 22, 0, 1); return lerp(lerp(1.7, 3.05, lo), 1.8, sky.night) * (1 + sky.rain * .2); };
-function draw() { if (ctx.room()) { ctx.inn.ve(); return; } if (post) { post.mF.uniforms.wm.value = (1 - sky.night * .45) * (1 - .8 * (U.uHamS.value.ngam || 0)); post.uot = U.uWet.value; post.mua = sky.rain; post.render(scene, cam, EXP(), lerp(.12, .42, sky.night)); } else { renderer.setRenderTarget(null); renderer.toneMappingExposure = EXP() * .435; renderer.render(scene, cam); } }
+const soi = post ? new SoiXe(renderer, scene, vmat, [blds.fmat, gmat, khoi.mat?.g, khoi.mat?.w, wmat, sky.dome.material, ...props.laM]) : null; let soiT = 0;
+function draw() { if (ctx.room()) { ctx.inn.ve(); return; } if (post) { if (state !== 'bay' && !ctx.eye()) { const t = U.uTime.value; soi.update(Math.min(.1, Math.abs(t - soiT)), P.x, P.y, P.z, sky.hour, U.uWet.value + sky.rain); soiT = t; } post.mF.uniforms.wm.value = (1 - sky.night * .45) * (1 - .8 * (U.uHamS.value.ngam || 0)); post.uot = U.uWet.value; post.mua = sky.rain; post.render(scene, cam, EXP(), lerp(.12, .42, sky.night)); } else { renderer.setRenderTarget(null); renderer.toneMappingExposure = EXP() * .435; renderer.render(scene, cam); } }
 function loop(now) { requestAnimationFrame(loop); if (window.freeze) return; const raw = now - last; last = now; if (document.hidden) return; fa += (Math.min(raw, 120) - fa) * .05; if (++fn > 90 && fn % 45 === 0) { const o = res; if (fa > 21.5 && res > .55) res = Math.max(.55, res - .1); else if (fa < 14.5 && res < 1) res = Math.min(1, res + .05); if (o !== res) size(); } if (ctx.still()) return; tick(Math.min(raw / 1000, .05) * (ctx.slow || 1)); draw(); dayDan(renderer, opt.q === 'low' ? 1 : 3); if (qs.has('fps') && fn % 20 === 0) h_fps(); }
 const h_fps = () => { const e = $('fps'); if (!e) return; e.hidden = false; e.textContent = ( `${(1000 / fa).toFixed(0)} fps, ${traffic.v.length} xe, ${traffic.stats.stopped} dừng, res ${res.toFixed(2)}`); };
 await load(.97, 'Đang dựng nhà quanh bạn'); don(); xongLa(); catChu(NL.chu, NL.sm.map); thaCanvas(renderer, scene, new Set([P.plate]), [atlas, NL.sm.map]); dayDan(renderer, 1e9); cuon(P.x, P.z, 1e9); blds.toi(P.x, P.z, 700); NL.update(P.x, P.z, q.scat, 1); dayDan(renderer, 1e9);
 if (khoi.co) { await load(.975, 'Đang dựng quận 2'); await Promise.race([khoi.cho(P.x, P.z, khoi.R, true), new Promise(r => setTimeout(r, 45000))]); } // mạng quá chậm thì vào trước, khối tới sau
 if (W.q2) { await load(.98, 'Đang làm nóng máy'); tick(.016); await lamNong(renderer, scene, cam, post?.rt || null, khoi); } // tick trước: ảnh môi trường và số đèn phải có sẵn thì khoá chương trình mới đúng
 await load(1, 'Sẵn sàng'); tick(.016); draw(); ctx.ready(); requestAnimationFrame(t => { last = t; loop(t); });
-Object.assign(window, { khu, NL, ctx, khoi, xa, ham, gta, PLACES, G, P, traffic, sky, cam, sig, W, U, scene, renderer, tick, draw, place, props, blds, street, lmk, post, resume, act, opt, inp, K, THREE, surf, ready: 1 });
+Object.assign(window, { soi, khu, NL, ctx, khoi, xa, ham, gta, PLACES, G, P, traffic, sky, cam, sig, W, U, scene, renderer, tick, draw, place, props, blds, street, lmk, post, resume, act, opt, inp, K, THREE, surf, ready: 1 });
