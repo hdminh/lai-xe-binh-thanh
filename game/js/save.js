@@ -4,7 +4,7 @@ import { KINDS, collide } from './player.js';
 import { MISSIONS } from './gta.js';
 import { surf } from './props.js';
 const so = (v, d, a = -1e15, b = 1e15) => typeof v === 'number' && Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, vat = o => !!o && typeof o === 'object' && !Array.isArray(o), r2 = v => Math.round(v * 100) / 100;
-const CAM = new Set(['foot', 'copbike', 'copcar', 'amb']), mau = c => Array.isArray(c) && c.length === 3 && c.every(q => Array.isArray(q) && q.length === 3 && q.every(v => typeof v === 'number' && v >= 0 && v <= 4)); // xe khong duoc giu khi luu
+const CAM = new Set(['foot', 'copbike', 'copcar', 'amb']), mau = c => Array.isArray(c) && c.length === 3 && c.every(q => Array.isArray(q) && (q.length === 3 || q.length === 4) && q.every(v => typeof v === 'number' && v >= 0 && v <= 4)); // xe khong duoc giu khi luu
 
 // doc mot van da luu: thieu truong nao thi bo truong do, khong bao gio nem loi
 export function doc(o) {

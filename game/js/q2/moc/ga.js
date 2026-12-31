@@ -597,7 +597,7 @@ export function dangKyGa(STA, W) {
 const diem = (g, l) => l.map(d => [...g.Q(d[0], d[1]), ...d.slice(2)]);
 // xe may gui: dung lai mau xe tay ga cua loi, chi hien khi tam nhin gan bai
 let XEG = null, XEM = null; const MAUX = ['#c22a22', '#1e2023', '#e9e9e6', '#2a4f8f', '#7d8388', '#1d5b4a', '#b8b2a4', '#5b1f26'].map(h => new THREE.Color(h));
-function xeGui(g, xe) { XEG ||= scooter(0, 0).geo(); XEM ||= tintMat(); const m = new THREE.InstancedMesh(XEG, XEM, xe.length), a = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), k = new THREE.Vector3(1, 1, 1); let S = 0, T = 0;
+function xeGui(g, xe) { XEG ||= scooter(0, 1).geo(); XEM ||= tintMat(); const m = new THREE.InstancedMesh(XEG, XEM, xe.length), a = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), k = new THREE.Vector3(1, 1, 1); let S = 0, T = 0;
   xe.forEach(([s, t, c, d, y], i) => { S += s; T += t; m.setMatrixAt(i, a.compose(p.set(s, y, t), q.setFromEuler(e.set(0, Math.atan2(c, d), .06)), k)); m.setColorAt(i, MAUX[(i * 7 + (i >> 2)) % 8]); }); m.receiveShadow = true; const [x, z] = g.Q(S / xe.length, T / xe.length), F = U.uLampQR?.value ?? { w: 0 };
   return tuAn(m, () => F.w >= .5 && Math.hypot(F.x - x, F.y - z) >= 150); }
 let am = 0;
