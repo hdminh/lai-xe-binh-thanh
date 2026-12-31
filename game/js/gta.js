@@ -5,10 +5,11 @@ import { W, at, clamp } from './data.js';
 import { surf } from './props.js';
 import { collide } from './player.js';
 import { Inst, scooter, shipBox, copBike, copCar, rgb } from './models.js';
-import { ROW, walkRow, runRow } from './human.js';
+import { ROW, walkRow, runRow, rideRow } from './human.js';
 import { nearest, route, VND } from './game.js';
 import { blocks } from './traffic.js';
 import { XAM } from './aomua.js';
+import { U as DEN } from './materials.js';
 
 export const T2K = ['bike', 'bike', 'so', 'ship', 'car', 'suvp', 'hatch', 'suv', 'bus', 'van', 'cont'], K2T = { bike: 0, so: 2, ship: 3, car: 4, suvp: 5, hatch: 6, suv: 7, bus: 8, van: 9, cont: 10, copbike: 11, copcar: 12 };
 const TWO = new Set(['bike', 'so', 'ship', 'copbike']), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot, pick = a => a[Math.floor(Math.random() * a.length)];
@@ -33,6 +34,8 @@ const SPRAY2 = [[2145, -420], [2790, 900], [4720, 1620], [5480, 3420], [7517, 45
 // cho dua ve sau khi duoc tha hoac ngat (…2: quan 2): diem ven duong, khong phai tru so nao; truoc benh vien, khong ghi ten
 const DON = [[452, 352], [-770, 1096], [-700, -30]], DON2 = [[1497, 1431], [4414, 1538], [5330, 3005]], VIEN = [[437, 940]], VIEN2 = [[5687, 2243], [3314, 966]];
 
+const dem = { n: 0 };
+export function denChop(x, y, z, goc, manh) { if (x === undefined) { DEN.uDenN.value = dem.n; return; } if (dem.n > 3) return; DEN.uDenP.value[dem.n].set(x, y, z, goc); DEN.uDenM.value[dem.n++] = manh; }
 export class Gta {
   constructor(o) { Object.assign(this, o); this.thoat = new Thoat(this); this.st = 0; this.ev = 0; this.hp = this.vh = 100; this.cd = {}; this.bt = 0; this.cops = this.traffic.extra; this.parked = this.traffic.parked; this.m = null; this.lock = 0; this.rq = 0; this.t = 0; this.subs = []; const s = this.store.get('gta', {}); this.done = s.n || 0; this.done2 = 0; if (s.money !== undefined) this.G.money = s.money;
     const { scene, mat, P, G } = this; this.I = { p0: new Inst(scene, scooter(1, 0), mat, 16), p1: new Inst(scene, scooter(1, 1), mat, 16), p3: new Inst(scene, shipBox(scooter(1, 1), 1), mat, 8), cp: new Inst(scene, copBike(1, false), mat, 28), cc: new Inst(scene, copCar(1), mat, 14) };
@@ -127,7 +130,8 @@ export class Gta {
       lt = night > .3 ? 1 : 0, far = v => (v.x - cam.x) ** 2 + (v.z - cam.z) ** 2 > 225; for (const k in I) I[k].begin(); let n = 0; const M = this.M4 || (this.M4 = new THREE.Matrix4()), Q = this.Q || (this.Q = new THREE.Quaternion()), U = this.U || (this.U = new THREE.Vector3(0, 1, 0)), S = this.S || (this.S = new THREE.Vector3(1, 1, 1)), O = this.O || (this.O = new THREE.Vector3()), CL = this.CL || (this.CL = new THREE.Color());
     const flash = (v, y, l, w, sc) => { const on = Math.floor(this.t * 7 + v.id) & 1; for (const s of w ? [-1, 1] : [0]) { if (n >= 56) return; O.set(v.x - v.fz * w * s + v.fx * l, v.y + y, v.z + v.fx * w * s + v.fz * l); S.setScalar(sc); M.compose(O, Q.setFromAxisAngle(U, v.yaw), S); this.fl.setMatrixAt(n, M); const lit = this.st > 0 && (s > 0 ? on : !on); CL.setRGB(...(s > 0 ? [lit ? 9 : .25, lit ? 3.4 : .09, .02] : [lit ? 7 : .22, lit ? 7 : .22, lit ? 6.4 : .2])); this.fl.setColorAt(n++, CL); } };
     for (const v of this.parked) { if (!vis(v)) continue; if (v.kind === 'copcar') { I.cc.add(v.x, v.y, v.z, v.yaw, 0, 0, 1, WHITE, WHITE, WHITE); flash(v, 1.93, -.25, .34, 1); } else if (v.kind === 'copbike') I.cp.add(v.x, v.y, v.z, v.yaw, 0, .09, 1, WHITE, WHITE, WHITE); else if (v.ty.bike) I[v.k === 0 ? 'p0' : v.k === 3 ? 'p3' : 'p1'].add(v.x, v.y, v.z, v.yaw, 0, .09, 1, v.c1, v.c2, v.c3); }
-    for (const c of this.cops) { if (vis(c)) { if (c.car) I.cc.add(c.x, c.y, c.z, c.yaw, 0, 0, 1, WHITE, WHITE, WHITE, 0, lt); else { I.cp.add(c.x, c.y, c.z, c.yaw, 0, c.of ? .09 : c.roll || 0, 1, WHITE, AOTT, WHITE, 0, lt); if (!c.of && !c.out) this.traffic.ppl.add(0, far(c), c.x, c.y, c.z, c.yaw, 0, c.roll || 0, 1.02, QUANTT, AOTT, CAMTT, ROW.rideS, { tone: (c.id % 5) / 6 }); if (!c.of && !c.out && this.traffic.tm > 8) this.traffic.ao.add('ngoi', far(c), c.x, c.y, c.z, c.yaw, 0, c.roll || 0, XAM, { v: c.v || 0, hop: 1 }); } flash(c, c.car ? 1.93 : 1.45, c.car ? -.25 : -.86, c.car ? .34 : 0, c.car ? 1 : .45); } const o = c.of; if (o) this.traffic.ppl.add(0, far(o), o.x, o.y + (o.tilt || 0) * .09, o.z, o.yaw, o.tilt || 0, 0, 1.02, QUANTT, AOTT, CAMTT, o.row ?? (o.v > 2.4 ? runRow(o.ph) : o.v > .3 ? walkRow(o.ph) : ROW.stand), { tone: (c.id % 5) / 6 }); }
+    { const L = this.st > 0 ? this.cops.map(c => [(c.x - cam.x) ** 2 + (c.z - cam.z) ** 2, c]).filter(q => q[0] < 3600).sort((a, b) => a[0] - b[0]) : []; dem.n = 0; for (const [, c] of L) denChop(c.x + (c.car ? 0 : -c.fx * .86), c.y + (c.car ? 2.05 : 1.55), c.z + (c.car ? 0 : -c.fz * .86), this.t * 7.5 + c.id * 1.7, c.car ? 1 : .6); denChop(); } /* den quet len tuong, mat duong: toi da bon xe gan nhat */
+    for (const c of this.cops) { if (vis(c)) { if (c.car) I.cc.add(c.x, c.y, c.z, c.yaw, 0, 0, 1, WHITE, WHITE, WHITE, 0, lt); else { I.cp.add(c.x, c.y, c.z, c.yaw, 0, c.of ? .09 : c.roll || 0, 1, WHITE, AOTT, WHITE, 0, lt); if (!c.of && !c.out) this.traffic.ppl.add(0, far(c), c.x, c.y, c.z, c.yaw, 0, c.roll || 0, 1.02, QUANTT, AOTT, CAMTT, rideRow(1, c.roll), { tone: (c.id % 5) / 6 }); if (!c.of && !c.out && this.traffic.tm > 8) this.traffic.ao.add('ngoi', far(c), c.x, c.y, c.z, c.yaw, 0, c.roll || 0, XAM, { v: c.v || 0, hop: 1 }); } flash(c, c.car ? 1.93 : 1.45, c.car ? -.25 : -.86, c.car ? .34 : 0, c.car ? 1 : .45); } const o = c.of; if (o) this.traffic.ppl.add(0, far(o), o.x, o.y + (o.tilt || 0) * .09, o.z, o.yaw, o.tilt || 0, 0, 1.02, QUANTT, AOTT, CAMTT, o.row ?? (o.v > 2.4 ? runRow(o.ph) : o.v > .3 ? walkRow(o.ph) : ROW.stand), { tone: (c.id % 5) / 6 }); }
     for (const k in I) I[k].end(); this.fl.count = n; this.fl.visible = n > 0; this.fl.instanceMatrix.needsUpdate = true; if (this.fl.instanceColor) this.fl.instanceColor.needsUpdate = true; }
 }
 const P2 = P => TWO.has(P.kind);
