@@ -83,4 +83,6 @@ Trung tâm quận 1 (`game/js/q2/moc/q1-*.js`, `ga-ngam*.js`, `cau.js`, `goldenr
 
 Quận 2 (`tools/q2/sua-*.json`, `tools/q2/moc-*.json`, `tools/q2/khu.mjs`, `game/js/q2/moc/*.js`): vị trí bến bãi, sân, công trường và một số công trình đo bằng mắt trên [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) (Esri, Vantor, Earthstar Geographics và cộng đồng GIS); kiểu khu phố, mặt cắt đường và màu nước xem bằng mắt trên Google Maps; hình dáng công trình theo ảnh báo chí và ảnh trên Wikimedia Commons (phần lớn của Xuanphuocle, CC BY-SA 4.0; Virtual trip, CC BY 4.0); chiều cao tháp theo số công bố, nguồn ghi trong `tools/q2/tai-thap.mjs` và `tools/q2/cong-trinh.json`. Không có ảnh nào trong kho này. Dữ liệu thô rút gọn `data/q2/` không nằm ở nhánh chính, cách lấy lại ghi trong [tools/q2/THIET-KE.md](tools/q2/THIET-KE.md).
 
+Ảnh chất liệu trong `game/data/chat/` (vải, da, tôn, vỏ cây, lá, nhựa đường, gạch, cỏ, tường) gói từ [Poly Haven](https://polyhaven.com) và [ambientCG](https://ambientcg.com), đều là CC0 1.0; danh sách ở đầu `tools/chat.py`.
+
 Phông chữ Anton, Be Vietnam Pro, Grenze Gotisch: SIL Open Font License. three.js, earcut, clipper-lib: xem giấy phép của từng dự án.

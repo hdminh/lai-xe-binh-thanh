@@ -20,9 +20,9 @@ export { nghi, lien, mau, dt, trong, kc, THREE };
 // tường: q (m dọc, m cao), kt kiểu, sg tự sáng ban đêm (0..1, đèn hắt mặt đứng)
 export const KT = { voi: 0, gach: 1, khoi: 2, ngoi: 3, chop: 4, da: 5, ton: 6, bong: 7 };
 export const TUONG = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .86, metalness: 0 }), {
-  key: 'q1tuong', vPars: 'attribute vec2 q;attribute float kt,sg;varying vec2 vQ;varying float vKt,vSg;', vert: 'vQ=q;vKt=kt;vSg=sg;', fPars: 'varying vec2 vQ;varying float vKt,vSg;float gB=0.;',
+  key: 'q1tuong', chat: 1, vPars: 'attribute vec2 q;attribute float kt,sg;varying vec2 vQ;varying float vKt,vSg;', vert: 'vQ=q;vKt=kt;vSg=sg;', fPars: 'varying vec2 vQ;varying float vKt,vSg;float gB=0.;vec2 gTn=vec2(0.);',
   color: `{vec2 q=vQ;vec2 fw=max(fwidth(q),vec2(1e-4));float kk=floor(vKt+.5);vec3 c=diffuseColor.rgb;float n1=fbm(q*.21+vWP.xz*.013),n2=vn(q*vec2(2.1,.14)+7.),n3=vn(q*7.3);
-if(kk<.5||kk>6.5){c*=.91+.15*n1+.035*n3;float dk=smoothstep(.66,.95,n2);c*=1.-.10*dk;if(kk>6.5){c*=1.03;gB=.35;}}
+if(kk<.5||kk>6.5){float gw=smoothstep(70.,14.,distance(cameraPosition,vWP));vec3 t1=ct(q/1.8,14.),t2=ct(q/3.4,13.);gTn=(t1.xy*.8+t2.xy*.3)*gw;c*=1.+gw*(.45*t1.z+.18*t2.z);c*=.91+.15*n1+.035*n3;float dk=smoothstep(.66,.95,n2);c*=1.-.10*dk;if(kk>6.5){c*=1.03;gB=.35;}}
 else if(kk<1.5){vec2 b=q/vec2(.23,.072);b.x+=.5*mod(floor(b.y),2.);vec2 f=abs(fract(b)-.5);float mo=1.-smoothstep(.3,1.,max(fw.x/.23,fw.y/.072)),h=h21(floor(b)+3.);c*=mix(1.,.78+.40*h,mo);c=mix(c,vec3(.44,.36,.29),mo*max(smoothstep(.462,.478,f.x),smoothstep(.41,.45,f.y))*.7);c*=.84+.26*n1;c*=1.-.12*smoothstep(.6,.9,n2);}
 else if(kk<2.5){vec2 b=q/vec2(1.05,.46);b.x+=.5*mod(floor(b.y),2.);vec2 f=.5-abs(fract(b)-.5);float mo=1.-smoothstep(.25,.9,max(fw.x/1.05,fw.y/.46)),h=h21(floor(b)+9.);c*=mix(1.,.90+.16*h,mo);c*=1.-.42*mo*max(1.-smoothstep(.012,.03,f.x),1.-smoothstep(.03,.075,f.y));c*=.90+.16*n1+.05*n3;}
 else if(kk<3.5){vec2 b=q/vec2(.24,.33);vec2 f=fract(b);float mo=1.-smoothstep(.35,1.1,max(fw.x/.24,fw.y/.33)),h=h21(floor(b)+5.);c*=mix(.92,(.78+.34*h)*(.62+.52*sin(f.x*3.1416))*(1.-.45*smoothstep(.12,.0,f.y)),mo);c*=.80+.32*n1;c=mix(c,vec3(.10,.095,.07),.22*smoothstep(.55,.85,fbm(q*.8+4.)));}
@@ -30,7 +30,7 @@ else if(kk<4.5){float f=fract(q.y/.075),mo=1.-smoothstep(.3,.9,fw.y/.075);c*=mix
 else if(kk<5.5){vec2 b=q/vec2(1.2,.6),f=.5-abs(fract(b)-.5);float mo=1.-smoothstep(.25,.9,max(fw.x/1.2,fw.y/.6)),h=h21(floor(b)+2.);c*=(.93+.12*h)*(.93+.14*vn(q*31.));c*=1.-.30*mo*max(1.-smoothstep(.003,.012,f.x),1.-smoothstep(.006,.024,f.y));gB=.75;}
 else{float f=fract(q.x/.2),mo=1.-smoothstep(.3,.9,fw.x/.2);c*=mix(.94,.70+.42*sin(f*3.1416),mo);c*=.88+.2*n1;}
 c*=mix(1.,.84,uWet);diffuseColor.rgb=c;}`,
-  rough: 'roughnessFactor=mix(roughnessFactor,.22,gB);', emis: 'totalEmissiveRadiance+=diffuseColor.rgb*vSg*uNight*vec3(1.05,.84,.58);'
+  rough: 'roughnessFactor=mix(roughnessFactor,.22,gB);', normal: 'normal=nTb(normal,vQ,gTn);', emis: 'totalEmissiveRadiance+=diffuseColor.rgb*vSg*uNight*vec3(1.05,.84,.58);'
 });
 // vách kính: q (m dọc, m cao, rộng ô, cao tầng), kd (nửa bề rộng nẹp đứng, cao băng sàn, hạt, tỉ lệ phòng sáng), kc màu khung; color là sắc kính
 export const VACH = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .08, metalness: .55 }), {

@@ -11,6 +11,7 @@
 // Mọi cây chung một atlas và hai vật liệu (gần, xa), mỗi biến thể một mesh. Trong worker (không có document) chỉ dùng được LOAI, bienThe, raiVeg, raiBo.
 import * as THREE from '../three.js';
 import { patch, xuyenLa } from '../materials.js';
+const CH = typeof document === 'undefined' ? null : await import('../chat.js').then(async m => { await m.sanSang; return m; }).catch(() => null);
 
 // tan (bán kính), cao, than (bán kính thân để va chạm, 0 = đi xuyên được): của biến thể 0; đổi bản gần/xa ở d m, hết vẽ ở x m
 // bt: [tán, cao, thân] đo trên từng biến thể. pho: biến thể trồng hàng phố; vuon: biến thể cây lẻ, cây vườn (lặp lại = hay gặp hơn)
@@ -48,6 +49,7 @@ const css = (c, k = 1) => `rgb(${c[0] * k | 0},${c[1] * k | 0},${c[2] * k | 0})`
 
 // một chiếc lá: hai nửa sáng tối, gân giữa
 function chiecLa(g, x, y, a, dai, rong, c, k, cong = 0) {
+  if (CH?.laAnh(g, x, y, a, dai, rong / 2, c, k, (x * 7.3 + y * 3.1) % 1)) return; // có ảnh lá thật thì dùng
   g.save(); g.translate(x, y); g.rotate(a);
   const b = dai * .42, w = rong / 2;
   g.fillStyle = css(c, k); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(b * .5, -w * 1.25, b * 1.5, -w * 1.15, dai, cong); g.bezierCurveTo(b * 1.5, w * 1.15, b * .5, w * 1.25, 0, 0); g.fill();
@@ -136,7 +138,7 @@ function cumHoa(g, r, R, mau, tyLe) { // hoa giấy: lá bắc ba cánh lẫn l�
   }
 }
 function voCay(g, r, w, h, nen, { doc = 0, vong = 0, dom = 0, soc = null }) { // vỏ cây: tối dần hai mép cho tròn thân
-  g.fillStyle = css(nen); g.fillRect(0, 0, w, h);
+  g.fillStyle = css(nen); g.fillRect(0, 0, w, h); const anh = doc > 20 && CH?.anhMau(doc > 60 ? 'vo2' : 'vo1'); if (anh) { g.drawImage(anh, 0, 0, anh.width * .5, anh.height, 0, 0, w, h); g.globalCompositeOperation = 'multiply'; g.fillStyle = css(nen, doc > 60 ? 1.9 : 1.35); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; return; }
   for (let i = 0; i < 900; i++) { const v = .8 + r() * .42; g.fillStyle = css(nen, v); g.globalAlpha = .35; g.fillRect(r() * w, r() * h, 3 + r() * 9, 5 + r() * 26); } g.globalAlpha = 1;
   for (let i = 0; i < doc; i++) { let x = r() * w, y = r() * h; g.strokeStyle = css(nen, .62 + r() * .2); g.lineWidth = 1.2 + r() * 1.8; g.beginPath(); g.moveTo(x, y); for (let s = 0; s < 6; s++) { x += (r() - .5) * 9; y += 14 + r() * 16; g.lineTo(x, y); } g.stroke(); }
   for (let i = 0; i < vong; i++) { const y = (i + .5) / vong * h + (r() - .5) * 6; g.fillStyle = css(nen, .58); g.fillRect(0, y, w, 4.5); g.fillStyle = css(nen, 1.22); g.fillRect(0, y + 4.5, w, 4); }
