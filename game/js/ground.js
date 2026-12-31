@@ -1,7 +1,7 @@
 // Mat dat, duong, via he, vach son, cau vuot, metro, song rach.
 import * as THREE from './three.js';
 import { W, at, hash, clamp, inPoly, thuoc, cuaLoi, trenDuong } from './data.js';
-import { patch, U } from './materials.js';
+import { patch, U, NGANG } from './materials.js';
 import { surf, lampN } from './props.js';
 import { Cuon, CUON, OV } from './cuon.js';
 import { GB as GBNhe } from './bonho.js';
@@ -64,7 +64,7 @@ else if(kk<1.5||kk>5.5){`)
  float n1=fbm(P*.083+2.),n2=fbm(P*.47+8.),n3=vn(P*7.);vec2 o=abs(fract(P/vec2(3.2,2.8))-.5);c=texture(uG,vec3(P/5.,3.)).rgb*vec3(1.02,1.,.955)*(.70+.24*n1+.16*n2+.06*n3);c*=1.-.30*smoothstep(.487,.496,max(o.x,o.y))*smoothstep(70.,22.,distance(cameraPosition,vWP));c*=1.-.13*step(.74,vn(floor(P/vec2(3.2,2.8))+.5));c=mix(c,vec3(.33,.30,.25)*(.75+.5*n3),smoothstep(.55,.82,fbm(P*.19+13.))*.34);c*=1.-.18*smoothstep(.6,.8,fbm(P*1.1+27.));c=rac(c,P,.005);gR=.9;gPud=smoothstep(.58,.74,n1)*.7;}
 else if(kk<.5){`)
     .replace('float gR;float gPud;', 'float gR;float gPud;float gW(){return gHam>0.?0.:uWet;}').replace('float zn=vn(P*.011+7.),', 'float zk=texelFetch(uBigQ,ivec2(mod(P*uBigQR.zw,1.)*vec2(textureSize(uBigQ,0))),0).g*255.,zn=zk>150.?.3:zk>90.?.7:zk>30.?.5:vn(P*.011+7.),').replace('if(bv.g>45.){', 'if(false){').replace('if(bv.b>45.){', 'if(false){');
-  return patch(m, { key: q2 ? 'ground2' : 'ground', uniforms: { uG: { value: tex } }, vPars: 'attribute float k;varying float vK;varying vec3 vWN;', vert: 'vK=k;vWN=normal;', fPars: doi(`uniform sampler2D uBig;uniform vec4 uBigR;uniform mediump sampler2DArray uG;varying float vK;varying vec3 vWN;float gR;float gPud;
+  return patch(m, { key: q2 ? 'ground2' : 'ground', guong: 'gSoi*' + NGANG, /* mat nam ngang moi dong nuoc ma soi bong (post.js) */ uniforms: { uG: { value: tex } }, vPars: 'attribute float k;varying float vK;varying vec3 vWN;', vert: 'vK=k;vWN=normal;', fPars: doi(`uniform sampler2D uBig;uniform vec4 uBigR;uniform mediump sampler2DArray uG;varying float vK;varying vec3 vWN;float gR;float gPud;float gSoi=0.;
 vec3 rac(vec3 c,vec2 P,float m){float d=distance(cameraPosition,vWP);if(d>38.)return c;vec2 q=P*9.,i=mod(floor(q),289.);float h=h21(i);if(h<1.-m)return c;float k=h21(i+7.);vec2 f=fract(q)-.5+vec2(k-.5,h21(i+3.)-.5)*.4;f=mat2(cos(k*6.),sin(k*6.),-sin(k*6.),cos(k*6.))*f;float a=step(abs(f.x),.12+.22*k)*step(abs(f.y),.07+.1*h21(i+5.));return mix(c,k>.86?vec3(.62,.60,.55):k>.45?vec3(.34,.25,.12):vec3(.20,.21,.10),a*.85*smoothstep(38.,16.,d));}`),
     color: doi(`float kk=floor(vK+.5);vec2 P=vWP.xz;vec3 c;gR=.95;gPud=0.;float big=fbm(P*.045),mid=vn(P*.6);
 if(kk<.5){c=texture(uG,vec3(P/5.,0.)).rgb;c*=mix(texture(uG,vec3(P/17.+.3,0.)).rgb*1.55,vec3(1.),.35);c*=mix(vec3(.60,.53,.43),vec3(.95,.91,.83),smoothstep(.2,.65,big));c=mix(c,vec3(.37,.31,.23)*(.7+.6*vn(P*5.)),smoothstep(.45,.8,fbm(P*.4+5.))*.4);c=rac(c,P,.006);}
@@ -78,8 +78,8 @@ else if(kk<3.5){vec2 q=P;float ww=step(abs(vWN.y),.2);if(ww>.5){q=vec2(dot(P,vec
 else if(kk<4.5&&vWP.y>.4){vec2 q=vec2(vWP.x+vWP.z,vWP.y*1.4);c=texture(uG,vec3(q/1.3,4.)).rgb*vec3(1.0,1.05,.8)*(.55+.9*fbm(q*2.1));}
 else if(kk<4.5){c=texture(uG,vec3(P/2.4,4.)).rgb*vec3(1.95,1.32,1.2)*(.75+.5*big);c=mix(c,vec3(.33,.28,.2),smoothstep(.55,.75,fbm(P*.21))*.6);}
 else{c=vec3(.42,.42,.4)*(.6+.5*mid);c*=.55+.45*smoothstep(-2.,.2,vWP.y);}
-float wt=uWet*step(vWP.y,30.);c*=mix(1.,.52,wt*(kk<4.5?1.:.5));diffuseColor.rgb=c;`).replaceAll('uWet', q2 ? 'gW()' : 'uWet').replace('float wt=', q2 ? 'if(gHam>0.&&kk>.5&&kk<1.5){c=vec3(.23,.222,.208)*(.72+.35*fbm(P*.33)+.2*vn(P*2.7));gR=.8;gPud=0.;}float wt=' : 'float wt='),
-    rough: kho(`roughnessFactor=mix(gR,mix(.34,.03,gPud),uWet);`), emis: q2 ? 'if(gHam>0.&&vK>5.5&&vK<6.5&&vWN.y<-.5)totalEmissiveRadiance+=vec3(.95,1.,1.04)*uHamS.y*8.;' : '',
+float wt=uWet*step(vWP.y,30.);c*=mix(1.,.52,wt*(kk<4.5?1.:.5));if(wt>.02){float s0=kk<.5?.14:kk<1.5?.46:kk<2.5?.34:kk<3.5?.2:kk<5.5?0.:kk<8.5?.46:kk<9.5?.04:kk<10.5?.14:.42,vu=fbm(P*.13+3.)*.8+vn(P*.85+5.)*.2;gSoi=smoothstep(0.,.8,wt)*mix(s0,max(s0,.95),s0>.1?smoothstep(.50,.58,vu+.06*(wt-1.)+(kk>1.5&&kk<2.5?-.07:0.)):0.);}diffuseColor.rgb=c;`).replaceAll('uWet', q2 ? 'gW()' : 'uWet').replace('float wt=', q2 ? 'if(gHam>0.&&kk>.5&&kk<1.5){c=vec3(.23,.222,.208)*(.72+.35*fbm(P*.33)+.2*vn(P*2.7));gR=.8;gPud=0.;}float wt=' : 'float wt='),
+    rough: kho(`roughnessFactor=mix(gR,mix(.34,.11,gPud),uWet);`), emis: q2 ? 'if(gHam>0.&&vK>5.5&&vK<6.5&&vWN.y<-.5)totalEmissiveRadiance+=vec3(.95,1.,1.04)*uHamS.y*8.;' : '',
     normal: kho(`if(uWet>.01){vec2 q=vWP.xz*3.;float t=uTime*4.;normal=normalize(normal+(viewMatrix*vec4((vn(q+t)-.5)*.05*uWet,0.,(vn(q.yx-t)-.5)*.05*uWet,0.)).xyz);}`) });
 }
 // anh: { tex, o } mau nuoc theo vung khi co quan 2 (q2/xa.js anhNuoc), khong co thi mot mau nhu cu; uni, vPars, vEnd: phan them cho nuoc xa

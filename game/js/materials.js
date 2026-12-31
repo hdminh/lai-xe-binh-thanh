@@ -1,7 +1,7 @@
 // Uniform dung chung + ham va shader: anh den duong ban dem, bong do xa, mat duong uot.
 import * as THREE from './three.js';
 import { W } from './data.js';
-export const U = { uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uLit: { value: 0 }, uLamp: { value: null }, uLampR: { value: new THREE.Vector4(0, 0, 1, 1) }, uBig: { value: null }, uBigR: { value: new THREE.Vector4(0, 0, 1, 1) }, uLampQ: { value: null }, uLampQR: { value: new THREE.Vector4(0, 0, 1 / 1920, 0) }, uBigQ: { value: null }, uBigQR: { value: new THREE.Vector4(0, 0, 1 / 1920, 1 / 1920) }, uFarT: { value: null }, uFarM: { value: new THREE.Matrix4() }, uFarOn: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uWind: { value: 1 }, uWarm: { value: new THREE.Vector3(1, 1, 1) }, uHamP: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uHamQ: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uHamT: { value: Array.from({ length: 16 }, () => new THREE.Vector4(6.2, 0, 0, 0)) }, uHamS: { value: new THREE.Vector4() } }; // uWarm: chi dung khi khong co hau ky (may yeu); uLampQ, uBigQ: cua so truot 1920 m lap lai, moi khoi quan 2 mot o 480 m (uLampQR: tam, 1/1920, bat)
+export const U = { uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uLit: { value: 0 }, uLamp: { value: null }, uLampR: { value: new THREE.Vector4(0, 0, 1, 1) }, uBig: { value: null }, uBigR: { value: new THREE.Vector4(0, 0, 1, 1) }, uLampQ: { value: null }, uLampQR: { value: new THREE.Vector4(0, 0, 1 / 1920, 0) }, uBigQ: { value: null }, uBigQR: { value: new THREE.Vector4(0, 0, 1 / 1920, 1 / 1920) }, uFarT: { value: null }, uFarM: { value: new THREE.Matrix4() }, uFarOn: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uWind: { value: 1 }, uWarm: { value: new THREE.Vector3(1, 1, 1) }, uGuong: { value: 0 }, uHamP: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uHamQ: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uHamT: { value: Array.from({ length: 16 }, () => new THREE.Vector4(6.2, 0, 0, 0)) }, uHamS: { value: new THREE.Vector4() } }; // uWarm: chi dung khi khong co hau ky (may yeu); uLampQ, uBigQ: cua so truot 1920 m lap lai, moi khoi quan 2 mot o 480 m (uLampQR: tam, 1/1920, bat)
 const VP = `varying vec3 vWP;uniform float uTime,uWind;\n`;
 // doan ve dau trong shader cua moi vat lieu. FP: khong co quan 2. FPQ: co quan 2, them den cua khoi, anh sang trong ham kin, va h21 lay du 1024 truoc (xa goc hang cay so thi so thuc 32 bit khong con du min cho nhieu hat)
 const CHUNG = `float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -32,6 +32,8 @@ vec4 q=texture2D(uLampQ,vWP.xz*uLampQR.z);float y=vWP.y-q.a*96.+32.;return (c*(.
 #define uWet gUot()
 #define uNight gDem()
 `;
+// o.guong: độ soi bóng của mặt ướt (0..1), ghi vào kênh alpha (1 - độ soi) cho post.js đọc; uGuong = 0 (trời khô, mức hình Nhẹ, trong nhà) thì alpha luôn 1
+export const NGANG = 'smoothstep(.75,.95,inverseTransformDirection(normal,viewMatrix).y)'; // mặt nằm ngang
 export function patch(m, o = {}) {
   m.onBeforeCompile = s => { const q2 = !!W.q2;
     Object.assign(s.uniforms, U, o.uniforms || {});
@@ -39,10 +41,18 @@ export function patch(m, o = {}) {
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vnorm || ''))
       .replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvWP=(modelMatrix*q).xyz;}\n' + (o.vEnd || ''));
     let f = s.fragmentShader; const add = (k, c) => { if (c) f = f.replace(`#include <${k}>`, `#include <${k}>\n${c}\n`); };
-    f = f.replace('#include <common>', '#include <common>\n' + (q2 ? FPQ : FP) + (o.fPars || ''));
+    f = f.replace('#include <common>', '#include <common>\n' + (q2 ? FPQ : FP) + (o.guong ? 'uniform float uGuong;' : '') + (o.fPars || ''));
     add('color_fragment', q2 ? 'doHam();\n' + (o.color || '') : o.color); add('roughnessmap_fragment', o.rough); add('metalnessmap_fragment', o.metal); add('normal_fragment_maps', o.normal); add('emissivemap_fragment', o.emis);
     if (m.isMeshStandardMaterial || m.isMeshLambertMaterial) { add('lights_fragment_begin', `{float fs=farShadow();reflectedLight.directDiffuse*=fs;reflectedLight.directSpecular*=fs;${q2 ? 'if(gHam>0.){float k=1.-smoothstep(0.,2.5,gHam);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k;}' : ''}}`); add('lights_fragment_end', (q2 ? 'if(gHam>0.){float k=exp(-gHam/13.);reflectedLight.indirectDiffuse*=k;reflectedLight.indirectSpecular*=max(k,.1);reflectedLight.indirectDiffuse+=diffuseColor.rgb*denHam(inverseTransformDirection(normal,viewMatrix));}' : '') + '{vec3 ld=lampLight();reflectedLight.indirectDiffuse+=diffuseColor.rgb*ld+nutHX()*ld*vec3(1.,.56,.17)*diffuseColor.rgb/(diffuseColor.rgb+.28)*1.5;}'); }
-    add('opaque_fragment', 'gl_FragColor.rgb*=uWarm;'); s.fragmentShader = f;
+    add('opaque_fragment', 'gl_FragColor.rgb*=uWarm;' + (o.guong ? `gl_FragColor.a=1.-uGuong*clamp(${o.guong},0.,1.);` : '')); s.fragmentShader = f;
   };
   m.customProgramCacheKey = () => o.key || 'p' + JSON.stringify([o.vert, o.color, o.rough, o.emis, o.normal, o.vEnd]); return m;
+}
+// Nắng xuyên lá: gọi sau patch(). Theo bóng đổ, mạnh khi nhìn ngược nắng; la: biểu thức 0/1 cho biết chỗ nào là lá
+export function xuyenLa(m, la = '1.') {
+  const cu = m.onBeforeCompile; m.onBeforeCompile = s => { cu(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
+#if NUM_DIR_LIGHTS>0
+{float bk=max(0.,-dot(geometryNormal,directLight.direction)),nn=max(0.,dot(geometryViewDir,-directLight.direction));reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(.27,.30,.085)*${la}*(bk*.45+nn*nn*nn*.6);}
+#endif`); };
+  return m;
 }

@@ -8,7 +8,7 @@
 // Vòng [[x, z]...]: đưa qua vongNgoai(R) trước, khi đó mọi cạnh R[i] -> R[i+1] đều là "trái sang phải nhìn từ ngoài".
 // Lưới có sẵn trong b:  d màu trơn | w lớp fmat (FI) | g nền đất | k kính nhỏ | l ảnh atlas của thu-thiem | t tường có chất liệu | v vách kính | n lát nền | c chữ, ảnh riêng | s mặt nước | p tia nước | e đèn LED
 import * as THREE from '../../three.js';
-import { patch, U } from '../../materials.js';
+import { patch, U, NGANG } from '../../materials.js';
 import { sanDi } from '../../themnoi.js';
 import { nghi, geoDan, lien } from './nghi.js';
 import { Bo, KINH, LA, c as mau, dt, trong, kc } from './thu-thiem.js';
@@ -52,7 +52,7 @@ export const LAT = patch(new THREE.MeshStandardMaterial({ vertexColors: true, ro
 vec2 b=q/S;b.x+=.5*so*mod(floor(b.y),2.);vec2 fw=fwidth(b),f=(.5-abs(fract(b)-.5))*S;float mo=1.-smoothstep(.3,1.,max(fw.x,fw.y)),h=h21(floor(b)+11.);c*=mix(1.,.86+.26*h,mo*(kk>4.5&&kk<5.5?1.3:1.));if(kk>1.5&&kk<2.5)c*=mix(1.,mix(.72,1.12,mod(floor(b.x)+floor(b.y),2.)),mo);
 if(kk>5.5&&kk<6.5)c*=.88+.26*step(.55,vn(q*46.));float jt=1.-smoothstep(j*.6,j*1.6+max(fwidth(q.x),fwidth(q.y))*.5,min(f.x,f.y));c*=1.-.45*jt*mo;c*=.95+.10*vn(q*23.);
 float n1=fbm(vWP.xz*.09),n2=fbm(vWP.xz*.7+5.),n3=vn(vWP.xz*3.1);c*=.80+.30*n1;c=mix(c,vec3(.27,.235,.185)*(.8+.4*n3),smoothstep(.56,.86,n2)*.28);{vec2 z=fract(vWP.xz*2.3)-.5;c*=1.-.32*step(.93,h21(floor(vWP.xz*2.3)))*smoothstep(.13,.07,length(z));}
-float wt=uWet;c*=mix(1.,.56,wt);gR1=mix(gR1,mix(.30,.04,smoothstep(.45,.62,n1)),wt);diffuseColor.rgb=c;}`, rough: 'roughnessFactor=gR1;'
+float wt=uWet;c*=mix(1.,.56,wt);gR1=mix(gR1,mix(.30,.04,smoothstep(.45,.62,n1)),wt);diffuseColor.rgb=c;}`, rough: 'roughnessFactor=gR1;', guong: 'uWet*mix(.38,.94,smoothstep(.45,.62,fbm(vWP.xz*.09)))*' + NGANG
 });
 // mặt nước hồ, bồn phun: gợn nhẹ, soi trời
 export const NUOC = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .07, metalness: .1 }), {

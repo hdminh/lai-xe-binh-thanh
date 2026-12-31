@@ -10,7 +10,7 @@
 //   new Rung(scene) quản lý LOD bằng InstancedMesh: them(khoá, danh sách) hoặc nhan(khoá, ô xếp sẵn), go(khoá), update(cx, cz, fx, fz, hệ số)
 // Mọi cây chung một atlas và hai vật liệu (gần, xa), mỗi biến thể một mesh. Trong worker (không có document) chỉ dùng được LOAI, bienThe, raiVeg, raiBo.
 import * as THREE from '../three.js';
-import { patch } from '../materials.js';
+import { patch, xuyenLa } from '../materials.js';
 
 // tan (bán kính), cao, than (bán kính thân để va chạm, 0 = đi xuyên được): của biến thể 0; đổi bản gần/xa ở d m, hết vẽ ở x m
 // bt: [tán, cao, thân] đo trên từng biến thể. pho: biến thể trồng hàng phố; vuon: biến thể cây lẻ, cây vườn (lặp lại = hay gặp hơn)
@@ -205,12 +205,7 @@ if(vA.w<0.){vec3 fn=cross(dFdx(vWP),dFdy(vWP)),fv=cameraPosition-vWP;diffuseColo
 diffuseColor.rgb*=vA.x;{float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb,vA.y>0.?l*vec3(1.62,1.06,.38):l*vec3(.62,1.02,.78),clamp(abs(vA.y),0.,1.));}`,
     normal: 'if(!gl_FrontFacing)normal=-normal;', emis: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.05,.065,.015)*(1.-uNight)*step(.001,abs(vA.w));'
   });
-  // Nắng xuyên lá: chỉ lá (vA.w khác 0), theo bóng đổ, mạnh khi nhìn ngược nắng
-  const cu = m.onBeforeCompile; m.onBeforeCompile = s => { cu(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
-#if NUM_DIR_LIGHTS>0
-{float bk=max(0.,-dot(geometryNormal,directLight.direction)),nn=max(0.,dot(geometryViewDir,-directLight.direction));reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(.27,.30,.085)*step(.001,abs(vA.w))*(bk*.45+nn*nn*nn*.6);}
-#endif`); };
-  return m;
+  return xuyenLa(m, 'step(.001,abs(vA.w))'); // chỉ lá (vA.w khác 0)
 }
 
 /* ---------- dựng hình ---------- */

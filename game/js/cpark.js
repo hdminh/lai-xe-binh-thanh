@@ -8,7 +8,7 @@ import { beam3 } from './footbridge.js';
 import { MB, rgb } from './models.js';
 import { S, tintMat, lampThem } from './props.js';
 import { tha } from './bonho.js';
-import { patch, U } from './materials.js';
+import { patch, U, NGANG } from './materials.js';
 import { walkRow, ROW } from './human.js';
 const { sin, cos, max, min, round, ceil, floor, abs, sign, sqrt, PI } = Math, hyp = Math.hypot, TAU = PI * 2, WL = -1.7;
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], H = (a, b = 0) => hash(round(a * 10), round(b * 10));
@@ -43,7 +43,7 @@ else if(kk<9.5){vec2 u=vec2(P.x+P.y*.6,P.y*.8-P.x*.6+vWP.y*1.7);c*=(.35+1.3*text
 else{c*=.78+.4*hv(P*1.7+uTime*.25);gR=.07;}
 if(kk>1.5&&kk<4.5||kk>7.5&&kk<9.5){c=mix(c,vec3(.30,.255,.185)*(.7+.5*n1),smoothstep(.46,.86,fbm(P*.33+2.))*.30);c*=1.-.20*smoothstep(.58,.78,fbm(P*1.7+8.));}
 c*=mix(1.,.6,uWet*step(kk,9.5));diffuseColor.rgb=c;`,
-    rough: 'roughnessFactor=kk>9.5&&kk<10.5?gR:mix(gR,.16+.3*n1,uWet);',
+    rough: 'roughnessFactor=kk>9.5&&kk<10.5?gR:mix(gR,.16+.3*n1,uWet);', guong: 'uWet*(kk>1.5&&kk<3.5||kk>8.5&&kk<9.5?.4:kk>4.5&&kk<5.5?.35:0.)*' + NGANG,
     normal: `if(kk>9.5&&kk<10.5){vec2 u=vWP.xz*2.4;float t=uTime*1.2;normal=normalize((viewMatrix*vec4((hv(u+t)-.5)*.16,1.,(hv(u.yx-t)-.5)*.16,0.)).xyz);}else if(kk>5.5&&kk<7.5){vec2 u=vWP.xz+vec2(vWP.y*.8,-vWP.y*1.2);normal=normalize(normal+(viewMatrix*vec4(hv(u*24.)-.5,hv(u*21.+3.)-.3,hv(u.yx*24.+7.)-.5,0.)).xyz*1.3);}else if(kk<1.5&&gan>0.){vec2 u=vWP.xz*26.;normal=normalize(normal+(viewMatrix*vec4(hv(u)-.5,0.,hv(u.yx+9.)-.5,0.)).xyz*.55*gan);}`,
     emis: 'if(kk>9.5&&kk<10.5)totalEmissiveRadiance+=vCc*uNight*.30;' }); });
 }
