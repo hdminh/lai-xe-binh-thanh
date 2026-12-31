@@ -85,4 +85,6 @@ Quận 2 (`tools/q2/sua-*.json`, `tools/q2/moc-*.json`, `tools/q2/khu.mjs`, `gam
 
 Ảnh chất liệu trong `game/data/chat/` (vải, da, tôn, vỏ cây, lá, nhựa đường, gạch, cỏ, tường) gói từ [Poly Haven](https://polyhaven.com) và [ambientCG](https://ambientcg.com), đều là CC0 1.0; danh sách ở đầu `tools/chat.py`.
 
+Người trong game (`game/data/nguoi-that.bin`, `game/data/nguoi/`) dựng từ mô hình, da, quần áo, tóc của [MakeHuman](http://www.makehumancommunity.org), CC0 1.0, bằng `tools/nguoi-that.mjs` và `tools/nguoi-that.py`; đã bỏ logo in trên áo.
+
 Phông chữ Anton, Be Vietnam Pro, Grenze Gotisch: SIL Open Font License. three.js, earcut, clipper-lib: xem giấy phép của từng dự án.
